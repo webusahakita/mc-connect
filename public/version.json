@@ -1,11 +1,21 @@
 {
   "version": "2.5.0",
-  "commit_hash": "380bfb692c0f8201caa56bedd48bf06f7e025686",
-  "commit_short": "380bfb6",
-  "commit_message": "feat: mobile responsive landing, hide legacy links, CMS CRUD, and update docs",
-  "commit_author": "MC Connect",
-  "commit_date": "2026-11-27T08:10:05+07:00",
+  "commit_hash": "b53c80c76fc95e3ed1a4431ef60d09522cf1f397",
+  "commit_short": "b53c80c",
+  "commit_message": "test: drop obsolete legacy-HTML assertions after SPA migration",
+  "commit_author": "dimasachmad2",
+  "commit_date": "2026-11-28T10:48:42+07:00",
   "recent_commits": [
+    {
+      "hash": "b53c80c",
+      "message": "test: drop obsolete legacy-HTML assertions after SPA migration",
+      "date": "2026-11-28T10:48:42+07:00"
+    },
+    {
+      "hash": "e9f404d",
+      "message": "feat: mobile UX audit fixes, end-to-end DB sync, CMS auto-fill, and remove legacy HTML",
+      "date": "2026-11-27T09:07:24+07:00"
+    },
     {
       "hash": "380bfb6",
       "message": "feat: mobile responsive landing, hide legacy links, CMS CRUD, and update docs",
@@ -20,19 +30,9 @@
       "hash": "f7924dc",
       "message": "fix(mobile): extend scroll-flicker mitigation to the React SPA dashboard",
       "date": "2026-11-24T18:35:07+07:00"
-    },
-    {
-      "hash": "6374fe7",
-      "message": "fix: resolve admin mobile sidebar z-index collision with backdrop overlay",
-      "date": "2026-11-24T08:44:53+07:00"
-    },
-    {
-      "hash": "2913794",
-      "message": "feat: complete modern react spa audit, security hardening, mobile responsiveness, and proforma engine",
-      "date": "2026-11-24T08:35:38+07:00"
     }
   ],
-  "updated_at": "2026-11-27T02:07:25.254Z",
-  "release_title": "Pembaruan: feat: mobile responsive landing, hide legacy links, CMS CRUD, and update docs",
+  "updated_at": "2026-11-28T15:11:33.706Z",
+  "release_title": "Pembaruan: test: drop obsolete legacy-HTML assertions after SPA migration",
   "notification_active": true
 }
