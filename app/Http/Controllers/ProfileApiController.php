@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserMC;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -124,6 +125,18 @@ class ProfileApiController extends Controller
             $request->session()->regenerate();
             $request->session()->put('mc_user_id', $mc->id);
 
+            AuditLogger::record(
+                $mc->id,
+                $mc->nama_panggung,
+                'LOGIN',
+                'Auth',
+                "Login berhasil ke dashboard ({$mc->email})",
+                $mc->id,
+                null,
+                null,
+                $request
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Login Berhasil',
@@ -158,6 +171,21 @@ class ProfileApiController extends Controller
 
     public function logout(Request $request)
     {
+        $mcId = $request->session()->get('mc_user_id');
+        if ($mcId) {
+            $mc = UserMC::find($mcId);
+            AuditLogger::record(
+                (int) $mcId,
+                $mc?->nama_panggung ?? 'MC Admin',
+                'LOGOUT',
+                'Auth',
+                'Logout dari ruang kerja MC',
+                $mcId,
+                null,
+                null,
+                $request
+            );
+        }
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

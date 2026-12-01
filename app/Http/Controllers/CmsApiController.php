@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserMC;
+use App\Models\AuditLog;
+use App\Models\SoundboardItem;
+use App\Models\CmsCashflowTransaction;
 use App\Models\CmsGallery;
 use App\Models\CmsPackage;
 use App\Models\CmsPressKit;
@@ -11,6 +14,7 @@ use App\Models\CmsWardrobeCatalog;
 use App\Models\CmsCashflowCategory;
 use App\Models\Client;
 use App\Models\Event;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -44,6 +48,154 @@ class CmsApiController extends Controller
     // 0. AGGREGATED BOOTSTRAP API (Optimasi Round-Trip)
     // ============================================================
 
+    private function audit(UserMC $mc, string $action, string $module, string $description, $targetId = null, ?array $oldData = null, ?array $newData = null): void
+    {
+        AuditLogger::record($mc->id, $mc->nama_panggung, $action, $module, $description, $targetId, $oldData, $newData);
+    }
+
+    /**
+     * Sinkronisasi otomatis pemasukan & pengeluaran ECC ke Cash Flow (idempotent via source_ref)
+     */
+    private function syncEccCashflowForEvent(UserMC $mc, Event $event): void
+    {
+        $meta = $this->normalizeEventMetadata($event->metadata);
+        $eventName = $event->nama_acara ?: ('Event #' . $event->id);
+
+        // 1. Sinkronkan Expenses ECC -> Cash Flow (out)
+        $expenses = is_array($meta['expenses'] ?? null) ? $meta['expenses'] : [];
+        $activeExpRefs = [];
+        $catMap = [
+            'transport' => 'Transportasi & BBM',
+            'wardrobe'  => 'Biaya Wardrobe & Dry Cleaning',
+            'crew'      => 'Honor Asisten / Kru',
+            'other'     => 'Lainnya',
+        ];
+
+        foreach ($expenses as $idx => $exp) {
+            $expId = (string)($exp['id'] ?? ('idx_' . $idx));
+            $ref = "ecc_exp_{$event->id}_{$expId}";
+            $activeExpRefs[] = $ref;
+            $amount = max(0, (float)($exp['amount'] ?? 0));
+            if ($amount <= 0) {
+                continue;
+            }
+            $rawCat = (string)($exp['category'] ?? 'other');
+            $kategori = $catMap[$rawCat] ?? $rawCat;
+            $tanggal = !empty($exp['date']) ? substr((string)$exp['date'], 0, 10) : ($event->tanggal_acara ?: date('Y-m-d'));
+            $desc = '[ECC] ' . ($exp['desc'] ?? 'Pengeluaran Acara') . ' — ' . $eventName;
+
+            $existing = CmsCashflowTransaction::where('mc_id', $mc->id)
+                ->where('source_type', 'ecc_expense')
+                ->where('source_ref', $ref)
+                ->first();
+
+            $payload = [
+                'mc_id'       => $mc->id,
+                'tipe'        => 'out',
+                'kategori'    => $kategori,
+                'nominal'     => $amount,
+                'tanggal'     => $tanggal,
+                'deskripsi'   => $desc,
+                'event_id'    => $event->id,
+                'source_type' => 'ecc_expense',
+                'source_ref'  => $ref,
+                'is_verified' => true,
+            ];
+            if (!empty($exp['proof']) && is_string($exp['proof'])) {
+                $cleanProof = preg_replace('#^.*/storage/#', '', $exp['proof']);
+                if (!str_starts_with($cleanProof, 'http')) {
+                    $payload['bukti_file'] = $cleanProof;
+                }
+            }
+
+            if ($existing) {
+                $existing->update($payload);
+            } else {
+                CmsCashflowTransaction::create($payload);
+            }
+        }
+
+        // Hapus transaksi cashflow ecc_expense yang sudah dihapus di ECC
+        CmsCashflowTransaction::where('mc_id', $mc->id)
+            ->where('event_id', $event->id)
+            ->where('source_type', 'ecc_expense')
+            ->when(!empty($activeExpRefs), fn($q) => $q->whereNotIn('source_ref', $activeExpRefs))
+            ->when(empty($activeExpRefs), fn($q) => $q)
+            ->delete();
+
+        // 2. Sinkronkan Pemasukan ECC (payment_history atau nominal_dp) -> Cash Flow (in)
+        $history = is_array($meta['payment_history'] ?? null) ? $meta['payment_history'] : [];
+        if (empty($history) && !empty($meta['nominal_dp']) && (float)$meta['nominal_dp'] > 0) {
+            $history = [[
+                'date'   => $event->created_at ? $event->created_at->format('Y-m-d') : date('Y-m-d'),
+                'amount' => (float)$meta['nominal_dp'],
+                'label'  => 'Pembayaran DP / Booking',
+            ]];
+        }
+
+        foreach ($history as $idx => $ph) {
+            $amount = max(0, (float)($ph['amount'] ?? 0));
+            if ($amount <= 0) {
+                continue;
+            }
+            $ref = "ecc_inc_{$event->id}_{$idx}";
+            $tanggal = !empty($ph['date']) ? substr((string)$ph['date'], 0, 10) : date('Y-m-d');
+            $label = $ph['label'] ?? ('Pembayaran ke-' . ($idx + 1));
+            $desc = "[ECC] {$label} — {$eventName}";
+
+            $existing = CmsCashflowTransaction::where('mc_id', $mc->id)
+                ->where('source_type', 'ecc_income')
+                ->where('source_ref', $ref)
+                ->first();
+
+            if (!$existing) {
+                // Hindari duplikasi jika sebelumnya pernah tercatat manual oleh updateEvent lama pada tanggal & nominal sama
+                $legacyMatch = CmsCashflowTransaction::where('mc_id', $mc->id)
+                    ->where('source_type', 'manual')
+                    ->where('tipe', 'in')
+                    ->where('nominal', $amount)
+                    ->where('deskripsi', 'like', '%' . $eventName . '%')
+                    ->first();
+                if ($legacyMatch) {
+                    $legacyMatch->update([
+                        'event_id'    => $event->id,
+                        'source_type' => 'ecc_income',
+                        'source_ref'  => $ref,
+                    ]);
+                    continue;
+                }
+            }
+
+            $payload = [
+                'mc_id'       => $mc->id,
+                'tipe'        => 'in',
+                'kategori'    => 'Pendapatan Booking',
+                'nominal'     => $amount,
+                'tanggal'     => $tanggal,
+                'deskripsi'   => $desc,
+                'event_id'    => $event->id,
+                'source_type' => 'ecc_income',
+                'source_ref'  => $ref,
+                'is_verified' => true,
+            ];
+
+            if ($existing) {
+                $existing->update($payload);
+            } else {
+                CmsCashflowTransaction::create($payload);
+            }
+        }
+    }
+
+    private function backfillEccCashflow(UserMC $mc): int
+    {
+        $events = Event::whereHas('client', fn($q) => $q->where('mc_id', $mc->id))->get();
+        foreach ($events as $event) {
+            $this->syncEccCashflowForEvent($mc, $event);
+        }
+        return $events->count();
+    }
+
     public function getBootstrap(Request $request)
     {
         if (function_exists('session_write_close') && session()->isStarted()) {
@@ -51,6 +203,10 @@ class CmsApiController extends Controller
         }
 
         $mc = $this->getMC();
+
+        if (\Illuminate\Support\Facades\Cache::add('mc_ecc_cashflow_backfilled_v1_' . $mc->id, true, 3600)) {
+            $this->backfillEccCashflow($mc);
+        }
 
         return response()->json([
             'success'    => true,
@@ -73,6 +229,7 @@ class CmsApiController extends Controller
                 'client_categories'     => $this->getClientCategoriesData($mc),
                 'wa_templates'          => $this->getWaTemplatesData($mc),
                 'music_bank'            => $this->getMusicBankData($mc),
+                'soundboard'            => $this->getSoundboardData($mc),
             ]
         ]);
     }
@@ -457,6 +614,7 @@ class CmsApiController extends Controller
             ]);
         }
         $this->invalidatePublicCache();
+        $this->audit($mc, 'UPDATE', 'CMS', 'Menyimpan daftar paket layanan (' . count($packages) . ' paket)');
         return response()->json(['success' => true, 'message' => 'Paket harga disimpan ke database!']);
     }
 
@@ -870,7 +1028,7 @@ class CmsApiController extends Controller
         CmsWardrobeCatalog::where('mc_id', $mc->id)->delete();
 
         foreach ($wardrobe as $idx => $w) {
-            $url = $w['imgUrl'];
+            $url = $w['imgUrl'] ?? '';
             if ($url && preg_match('/^data:image\/(\w+);base64,/', $url, $type)) {
                 $photoData = substr($url, strpos($url, ',') + 1);
                 $ext = strtolower($type[1]);
@@ -900,12 +1058,16 @@ class CmsApiController extends Controller
             ]);
         }
 
+        $this->audit($mc, 'UPDATE', 'Wardrobe', 'Memperbarui katalog wardrobe (' . count($wardrobe) . ' item)');
         return response()->json(['success' => true, 'message' => 'Wardrobe disimpan ke database!']);
     }
 
     public function deleteWardrobeCatalogItem($id)
     {
-        CmsWardrobeCatalog::where('mc_id', $this->getMC()->id)->findOrFail($id)->delete();
+        $mc = $this->getMC();
+        $w = CmsWardrobeCatalog::where('mc_id', $mc->id)->findOrFail($id);
+        $this->audit($mc, 'DELETE', 'Wardrobe', "Menghapus item wardrobe: {$w->nama}", $w->id);
+        $w->delete();
         return response()->json(['success' => true, 'message' => 'Item wardrobe dihapus.']);
     }
 
@@ -1064,8 +1226,13 @@ class CmsApiController extends Controller
             }
         } else {
             // Fallback to manual if no invoice logic
-            if ($calendarStatus === 'Selesai') $paymentStatus = 'Lunas 100%';
-            elseif ($calendarStatus === 'Tentative') $paymentStatus = 'Belum Bayar';
+            if ($request->filled('paymentStatus')) {
+                $paymentStatus = $request->input('paymentStatus');
+            } elseif ($calendarStatus === 'Selesai') {
+                $paymentStatus = 'Lunas 100%';
+            } elseif ($calendarStatus === 'Tentative') {
+                $paymentStatus = 'Belum Bayar';
+            }
         }
 
         $data = [
@@ -1102,6 +1269,7 @@ class CmsApiController extends Controller
             'nilai_kontrak'     => $data['nilai_kontrak'],
             'total_budget'      => $data['nilai_kontrak'],
             'tipe_acara'        => $data['kategori'] ?: 'Wedding',
+            'catatan_khusus'    => $data['catatan_khusus'],
         ];
 
         // Append waktu if provided, with seconds suffix for DB format
@@ -1125,12 +1293,15 @@ class CmsApiController extends Controller
             Event::create($eventData);
         }
 
+        $this->audit($mc, !empty($id) ? 'UPDATE' : 'CREATE', 'Client', (!empty($id) ? 'Memperbarui' : 'Menambah') . " data pelanggan: {$client->nama_pic}", $client->id);
         return response()->json(['success' => true, 'message' => 'Data pelanggan disimpan!', 'data' => ['id' => $client->id]]);
     }
 
     public function deleteCustomer($id)
     {
-        $client = Client::where('mc_id', $this->getMC()->id)->findOrFail($id);
+        $mc = $this->getMC();
+        $client = Client::where('mc_id', $mc->id)->findOrFail($id);
+        $this->audit($mc, 'DELETE', 'Client', "Menghapus pelanggan: {$client->nama_pic}", $client->id);
         // Cascade: hapus event terkait juga
         Event::where('client_id', $client->id)->delete();
         $client->delete();
@@ -1151,16 +1322,18 @@ class CmsApiController extends Controller
     // ==========================================
     public function getCashflowTransactionsData(UserMC $mc)
     {
-        $transactions = \App\Models\CmsCashflowTransaction::where('mc_id', $mc->id)->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->get();
+        $transactions = CmsCashflowTransaction::where('mc_id', $mc->id)->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->get();
         return $transactions->map(fn($t) => [
-            'id' => $t->id,
-            'type' => $t->tipe,
-            'category' => $t->kategori,
-            'amount' => (float)$t->nominal,
-            'date' => $t->tanggal ? $t->tanggal->format('Y-m-d') : null,
-            'desc' => $t->deskripsi,
-            'eventId' => $t->event_id,
-            'proof' => $t->bukti_file ? url('storage/' . $t->bukti_file) : null
+            'id'         => $t->id,
+            'type'       => $t->tipe,
+            'category'   => $t->kategori,
+            'amount'     => (float)$t->nominal,
+            'date'       => $t->tanggal ? $t->tanggal->format('Y-m-d') : null,
+            'desc'       => $t->deskripsi,
+            'eventId'    => $t->event_id,
+            'sourceType' => $t->source_type ?? 'manual',
+            'sourceRef'  => $t->source_ref,
+            'proof'      => $t->bukti_file ? url('storage/' . $t->bukti_file) : null
         ])->values();
     }
 
@@ -1173,18 +1346,32 @@ class CmsApiController extends Controller
         ]);
     }
 
+    public function backfillCashflowFromEcc()
+    {
+        $mc = $this->getMC();
+        $count = $this->backfillEccCashflow($mc);
+        $this->audit($mc, 'UPDATE', 'CashFlow', "Sinkronisasi / backfill transaksi ECC ke Cash Flow ({$count} event diperiksa)");
+        return response()->json([
+            'success' => true,
+            'message' => "Sinkronisasi ECC selesai ({$count} acara).",
+            'data'    => $this->getCashflowTransactionsData($mc),
+        ]);
+    }
+
     public function saveCashflowTransaction(Request $request)
     {
         $mc = $this->getMC();
         
         $validated = $request->validate([
-            'id' => 'nullable|integer',
-            'type' => 'required|in:in,out',
-            'category' => 'required|string',
-            'amount' => 'required|numeric',
-            'date' => 'required|date',
-            'desc' => 'required|string',
-            'eventId' => 'nullable|integer'
+            'id'           => 'nullable|integer',
+            'type'         => 'required|in:in,out',
+            'category'     => 'required|string|max:120',
+            'amount'       => 'required|numeric|min:0',
+            'date'         => 'required|date',
+            'desc'         => 'required|string|max:500',
+            'eventId'      => 'nullable|integer',
+            'proof'        => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'remove_proof' => 'nullable|boolean',
         ]);
 
         $buktiPath = null;
@@ -1193,49 +1380,106 @@ class CmsApiController extends Controller
         }
 
         if (!empty($validated['id'])) {
-            $transaction = \App\Models\CmsCashflowTransaction::where('mc_id', $mc->id)->findOrFail($validated['id']);
+            $transaction = CmsCashflowTransaction::where('mc_id', $mc->id)->findOrFail($validated['id']);
+            $oldSnapshot = $transaction->only(['tipe', 'kategori', 'nominal', 'tanggal', 'deskripsi']);
             $updateData = [
-                'tipe' => $validated['type'],
-                'kategori' => $validated['category'],
-                'nominal' => $validated['amount'],
-                'tanggal' => $validated['date'],
+                'tipe'      => $validated['type'],
+                'kategori'  => $validated['category'],
+                'nominal'   => $validated['amount'],
+                'tanggal'   => $validated['date'],
                 'deskripsi' => $validated['desc'],
-                'event_id' => $validated['eventId'] ?? null
+                'event_id'  => $validated['eventId'] ?? $transaction->event_id,
             ];
             if ($buktiPath) {
                 $updateData['bukti_file'] = $buktiPath;
+            } elseif ($request->boolean('remove_proof')) {
+                $updateData['bukti_file'] = null;
             }
             $transaction->update($updateData);
+
+            // Sinkron balik ke ECC jika transaksi berasal dari ecc_expense
+            if ($transaction->source_type === 'ecc_expense' && $transaction->event_id && $transaction->source_ref) {
+                $ev = Event::find($transaction->event_id);
+                if ($ev) {
+                    $meta = $this->normalizeEventMetadata($ev->metadata);
+                    $expenses = is_array($meta['expenses'] ?? null) ? $meta['expenses'] : [];
+                    $prefix = "ecc_exp_{$ev->id}_";
+                    $targetExpId = str_starts_with($transaction->source_ref, $prefix)
+                        ? substr($transaction->source_ref, strlen($prefix))
+                        : null;
+                    if ($targetExpId !== null) {
+                        foreach ($expenses as &$exp) {
+                            if ((string)($exp['id'] ?? '') === $targetExpId) {
+                                $exp['amount'] = (float)$validated['amount'];
+                                $exp['date'] = $validated['date'];
+                                $exp['desc'] = preg_replace('/^\[ECC\]\s*/', '', explode(' — ', $validated['desc'])[0]);
+                                if ($buktiPath) {
+                                    $exp['proof'] = url('storage/' . $buktiPath);
+                                }
+                            }
+                        }
+                        unset($exp);
+                        $meta['expenses'] = $expenses;
+                        $ev->update(['metadata' => $meta]);
+                    }
+                }
+            }
+
+            $this->audit($mc, 'UPDATE', 'CashFlow', "Memperbarui transaksi kas: {$validated['desc']}", $transaction->id, $oldSnapshot, $updateData);
         } else {
-            $transaction = \App\Models\CmsCashflowTransaction::create([
-                'mc_id' => $mc->id,
-                'tipe' => $validated['type'],
-                'kategori' => $validated['category'],
-                'nominal' => $validated['amount'],
-                'tanggal' => $validated['date'],
-                'deskripsi' => $validated['desc'],
-                'event_id' => $validated['eventId'] ?? null,
+            $transaction = CmsCashflowTransaction::create([
+                'mc_id'       => $mc->id,
+                'tipe'        => $validated['type'],
+                'kategori'    => $validated['category'],
+                'nominal'     => $validated['amount'],
+                'tanggal'     => $validated['date'],
+                'deskripsi'   => $validated['desc'],
+                'event_id'    => $validated['eventId'] ?? null,
+                'source_type' => 'manual',
                 'is_verified' => true,
-                'bukti_file' => $buktiPath
+                'bukti_file'  => $buktiPath
             ]);
+            $this->audit($mc, 'CREATE', 'CashFlow', "Mencatat transaksi kas ({$validated['type']}): {$validated['desc']} - Rp " . number_format((float)$validated['amount'], 0, ',', '.'), $transaction->id);
         }
 
         return response()->json(['success' => true, 'message' => 'Transaksi kas disimpan!', 'data' => [
-            'id' => $transaction->id,
-            'type' => $transaction->tipe,
-            'category' => $transaction->kategori,
-            'amount' => (float)$transaction->nominal,
-            'date' => $transaction->tanggal->format('Y-m-d'),
-            'desc' => $transaction->deskripsi,
-            'eventId' => $transaction->event_id,
-            'proof' => $transaction->bukti_file ? url('storage/' . $transaction->bukti_file) : null
+            'id'         => $transaction->id,
+            'type'       => $transaction->tipe,
+            'category'   => $transaction->kategori,
+            'amount'     => (float)$transaction->nominal,
+            'date'       => $transaction->tanggal->format('Y-m-d'),
+            'desc'       => $transaction->deskripsi,
+            'eventId'    => $transaction->event_id,
+            'sourceType' => $transaction->source_type ?? 'manual',
+            'sourceRef'  => $transaction->source_ref,
+            'proof'      => $transaction->bukti_file ? url('storage/' . $transaction->bukti_file) : null
         ]]);
     }
 
     public function deleteCashflowTransaction($id)
     {
         $mc = $this->getMC();
-        \App\Models\CmsCashflowTransaction::where('id', $id)->where('mc_id', $mc->id)->delete();
+        $transaction = CmsCashflowTransaction::where('id', $id)->where('mc_id', $mc->id)->first();
+        if ($transaction) {
+            // Sinkron balik hapus di ECC jika ecc_expense
+            if ($transaction->source_type === 'ecc_expense' && $transaction->event_id && $transaction->source_ref) {
+                $ev = Event::find($transaction->event_id);
+                if ($ev) {
+                    $meta = $this->normalizeEventMetadata($ev->metadata);
+                    $expenses = is_array($meta['expenses'] ?? null) ? $meta['expenses'] : [];
+                    $prefix = "ecc_exp_{$ev->id}_";
+                    $targetExpId = str_starts_with($transaction->source_ref, $prefix)
+                        ? substr($transaction->source_ref, strlen($prefix))
+                        : null;
+                    if ($targetExpId !== null) {
+                        $meta['expenses'] = array_values(array_filter($expenses, fn($e) => (string)($e['id'] ?? '') !== $targetExpId));
+                        $ev->update(['metadata' => $meta]);
+                    }
+                }
+            }
+            $this->audit($mc, 'DELETE', 'CashFlow', "Menghapus transaksi kas: {$transaction->deskripsi}", $transaction->id, $transaction->only(['tipe', 'kategori', 'nominal', 'deskripsi']));
+            $transaction->delete();
+        }
         return response()->json(['success' => true]);
     }
 
@@ -1274,6 +1518,8 @@ class CmsApiController extends Controller
                 'endTime'       => substr($e->waktu_selesai, 0, 5),
                 'venue'         => $e->lokasi,
                 'pic'           => $client ? $client->nama_pic . ($client->no_wa ? " ({$client->no_wa})" : '') : '',
+                'email'         => $client?->email ?? '',
+                'clientCategory'=> $client?->client_category ?: ($client?->is_vip ? 'VIP' : 'REGULAR'),
                 'price'         => 'Rp ' . number_format((float) ($e->nilai_kontrak ?? $e->total_budget ?? 0), 0, ',', '.'),
                 'rawPrice'      => (float) ($e->nilai_kontrak ?? $e->total_budget ?? 0),
                 'status'        => $e->status,
@@ -1342,6 +1588,8 @@ class CmsApiController extends Controller
             'status_pembayaran' => $request->input('status_pembayaran', 'Tentative (Hold)'),
             'metadata'          => $request->has('metadata') ? $this->normalizeEventMetadata($request->input('metadata')) : null,
         ]);
+
+        $this->audit($mc, 'CREATE', 'Event', "Menambah jadwal acara: {$event->nama_acara} ({$event->tanggal_acara})", $event->id);
 
         return response()->json([
             'success' => true,
@@ -1428,19 +1676,7 @@ class CmsApiController extends Controller
             
             $difference = $newDp - $oldDp;
             if ($difference > 0) {
-                // Record to cashflow
-                $mc = $this->getMC();
-                \App\Models\CmsCashflowTransaction::create([
-                    'mc_id' => $mc->id,
-                    'tipe' => 'in',
-                    'kategori' => 'Pendapatan Booking',
-                    'nominal' => $difference,
-                    'tanggal' => date('Y-m-d'),
-                    'deskripsi' => 'Pelunasan/DP Invoice - ' . ($data['nama_acara'] ?? $event->nama_acara),
-                    'status' => 'Berhasil'
-                ]);
-                
-                // Save payment history
+                // Save payment history (sinkron ke Cash Flow dilakukan oleh syncEccCashflowForEvent)
                 $history = (isset($oldMeta['payment_history']) && is_array($oldMeta['payment_history'])) ? $oldMeta['payment_history'] : [];
                 $history[] = [
                     'date' => date('Y-m-d'),
@@ -1479,6 +1715,11 @@ class CmsApiController extends Controller
         }
 
         $event->update($data);
+
+        // Sinkronisasi otomatis pemasukan & pengeluaran ECC ke Cash Flow
+        $mc = $this->getMC();
+        $this->syncEccCashflowForEvent($mc, $event->fresh());
+        $this->audit($mc, 'UPDATE', 'Event', "Memperbarui data ECC / acara: {$event->nama_acara}", $event->id);
 
         // Update linked invoice if price, DP, or payment status changed
         if (isset($data['nilai_kontrak']) || isset($data['status_pembayaran']) || isset($incomingMeta['nominal_dp'])) {
@@ -1522,7 +1763,9 @@ class CmsApiController extends Controller
 
     public function deleteEvent($id)
     {
-        $event = Event::whereHas('client', fn ($query) => $query->where('mc_id', $this->getMC()->id))->findOrFail($id);
+        $mc = $this->getMC();
+        $event = Event::whereHas('client', fn ($query) => $query->where('mc_id', $mc->id))->findOrFail($id);
+        $this->audit($mc, 'DELETE', 'Event', "Menghapus acara: {$event->nama_acara}", $event->id);
         $event->delete();
         return response()->json(['success' => true, 'message' => 'Acara berhasil dihapus dari database.']);
     }
@@ -1813,6 +2056,167 @@ class CmsApiController extends Controller
             }
         }
         return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
+    }
+
+    // ============================================================
+    // 12. INSTANT SOUNDBOARD CRUD
+    // ============================================================
+
+    private function defaultSoundboardPresets(): array
+    {
+        return [
+            ['name' => 'Grand Fanfare Opening', 'shortcut' => '1', 'category' => 'Opening', 'preset_type' => 'fanfare', 'color' => '#D4AF37', 'carry_to_stage' => true],
+            ['name' => 'Suspense Drum Roll', 'shortcut' => '2', 'category' => 'Tension', 'preset_type' => 'drumroll', 'color' => '#EF4444', 'carry_to_stage' => true],
+            ['name' => 'VIP Entrance Chime', 'shortcut' => '3', 'category' => 'Entrance', 'preset_type' => 'chime', 'color' => '#3B82F6', 'carry_to_stage' => true],
+            ['name' => 'Tepuk Tangan Meriah', 'shortcut' => '4', 'category' => 'Crowd', 'preset_type' => 'applause', 'color' => '#10B981', 'carry_to_stage' => true],
+            ['name' => 'Games Buzzer', 'shortcut' => '5', 'category' => 'Games', 'preset_type' => 'buzzer', 'color' => '#F59E0B', 'carry_to_stage' => true],
+            ['name' => 'Romantic Chime Toast', 'shortcut' => '6', 'category' => 'Toast', 'preset_type' => 'chime', 'color' => '#A855F7', 'carry_to_stage' => false],
+        ];
+    }
+
+    public function getSoundboardData(UserMC $mc)
+    {
+        $items = SoundboardItem::where('mc_id', $mc->id)->orderBy('urutan')->orderBy('id')->get();
+        if ($items->isEmpty()) {
+            foreach ($this->defaultSoundboardPresets() as $i => $preset) {
+                SoundboardItem::create(array_merge($preset, [
+                    'mc_id' => $mc->id,
+                    'urutan' => $i,
+                ]));
+            }
+            $items = SoundboardItem::where('mc_id', $mc->id)->orderBy('urutan')->orderBy('id')->get();
+        }
+        return $items->map(fn($s) => [
+            'id' => $s->id,
+            'name' => $s->name,
+            'shortcut' => $s->shortcut,
+            'category' => $s->category,
+            'preset_type' => $s->preset_type,
+            'audio_url' => $s->audio_url,
+            'color' => $s->color,
+            'carry_to_stage' => (bool)$s->carry_to_stage,
+        ])->values();
+    }
+
+    public function getSoundboard()
+    {
+        $mc = $this->getMC();
+        return response()->json(['success' => true, 'data' => $this->getSoundboardData($mc)]);
+    }
+
+    public function saveSoundboardItem(Request $request)
+    {
+        $mc = $this->getMC();
+        $validated = $request->validate([
+            'id' => 'nullable|integer',
+            'name' => 'required|string|max:120',
+            'shortcut' => 'nullable|string|max:16',
+            'category' => 'nullable|string|max:64',
+            'preset_type' => 'nullable|string|max:64',
+            'audio_url' => 'nullable|string|max:500',
+            'color' => 'nullable|string|max:24',
+            'carry_to_stage' => 'nullable|boolean',
+        ]);
+
+        if (!empty($validated['id'])) {
+            $item = SoundboardItem::where('mc_id', $mc->id)->findOrFail($validated['id']);
+            $item->update([
+                'name' => $validated['name'],
+                'shortcut' => $validated['shortcut'] ?? null,
+                'category' => $validated['category'] ?? 'Sound Effect',
+                'preset_type' => $validated['preset_type'] ?? null,
+                'audio_url' => $validated['audio_url'] ?? $item->audio_url,
+                'color' => $validated['color'] ?? '#D4AF37',
+                'carry_to_stage' => $request->has('carry_to_stage') ? $request->boolean('carry_to_stage') : $item->carry_to_stage,
+            ]);
+            $this->audit($mc, 'UPDATE', 'Soundboard', "Memperbarui soundbar: {$item->name}", $item->id);
+        } else {
+            $maxOrder = SoundboardItem::where('mc_id', $mc->id)->max('urutan') ?? 0;
+            $item = SoundboardItem::create([
+                'mc_id' => $mc->id,
+                'name' => $validated['name'],
+                'shortcut' => $validated['shortcut'] ?? null,
+                'category' => $validated['category'] ?? 'Sound Effect',
+                'preset_type' => $validated['preset_type'] ?? 'fanfare',
+                'audio_url' => $validated['audio_url'] ?? null,
+                'color' => $validated['color'] ?? '#D4AF37',
+                'carry_to_stage' => $request->has('carry_to_stage') ? $request->boolean('carry_to_stage') : true,
+                'urutan' => $maxOrder + 1,
+            ]);
+            $this->audit($mc, 'CREATE', 'Soundboard', "Menambah soundbar: {$item->name}", $item->id);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Soundbar berhasil disimpan!',
+            'data' => $this->getSoundboardData($mc),
+        ]);
+    }
+
+    public function uploadSoundboardAudio(Request $request)
+    {
+        if ($request->hasFile('audio')) {
+            $request->validate(['audio' => 'required|file|mimes:mp3,wav,ogg,m4a,aac|max:10240']);
+            $file = $request->file('audio');
+            $filename = time() . '_sb_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+            $dest = public_path('uploads/soundboard');
+            if (!file_exists($dest)) {
+                mkdir($dest, 0755, true);
+            }
+            $file->move($dest, $filename);
+            return response()->json(['success' => true, 'url' => '/uploads/soundboard/' . $filename]);
+        }
+        return response()->json(['success' => false, 'message' => 'Tidak ada file audio yang diunggah.'], 400);
+    }
+
+    public function deleteSoundboardItem($id)
+    {
+        $mc = $this->getMC();
+        $item = SoundboardItem::where('mc_id', $mc->id)->findOrFail($id);
+        $this->audit($mc, 'DELETE', 'Soundboard', "Menghapus soundbar: {$item->name}", $item->id);
+        $item->delete();
+        return response()->json(['success' => true, 'data' => $this->getSoundboardData($mc)]);
+    }
+
+    public function resetSoundboard()
+    {
+        $mc = $this->getMC();
+        SoundboardItem::where('mc_id', $mc->id)->delete();
+        $data = $this->getSoundboardData($mc);
+        $this->audit($mc, 'UPDATE', 'Soundboard', 'Mereset soundbar ke 6 preset default');
+        return response()->json(['success' => true, 'message' => 'Soundboard direset ke preset default.', 'data' => $data]);
+    }
+
+    // ============================================================
+    // 13. AUDIT TRAIL
+    // ============================================================
+
+    public function getAuditLogs(Request $request)
+    {
+        $mc = $this->getMC();
+        $query = AuditLog::where('mc_id', $mc->id)->orderBy('id', 'desc');
+        if ($request->filled('module') && $request->input('module') !== 'ALL') {
+            $query->where('module', $request->input('module'));
+        }
+        if ($request->filled('action') && $request->input('action') !== 'ALL') {
+            $query->where('action', strtoupper($request->input('action')));
+        }
+        if ($request->filled('q')) {
+            $q = $request->input('q');
+            $query->where('description', 'like', "%{$q}%");
+        }
+        $logs = $query->limit(250)->get()->map(fn($l) => [
+            'id' => $l->id,
+            'user_name' => $l->user_name,
+            'action' => $l->action,
+            'module' => $l->module,
+            'target_id' => $l->target_id,
+            'description' => $l->description,
+            'ip_address' => $l->ip_address,
+            'created_at' => $l->created_at ? $l->created_at->format('Y-m-d H:i:s') : null,
+        ])->values();
+
+        return response()->json(['success' => true, 'data' => $logs]);
     }
 }
 

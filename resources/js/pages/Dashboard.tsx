@@ -183,7 +183,41 @@ export default function Dashboard({
   const [custPaymentFilter, setCustPaymentFilter] = useState<string>('all');
   const [custCalendarFilter, setCustCalendarFilter] = useState<string>('all');
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerItem | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerItem | null>(null);
   const [showAddCustomerModal, setShowAddCustomerModal] = useState<boolean>(false);
+  const [isSavingCustomer, setIsSavingCustomer] = useState<boolean>(false);
+  const [showAddScheduleModal, setShowAddScheduleModal] = useState<boolean>(false);
+  const [isSavingSchedule, setIsSavingSchedule] = useState<boolean>(false);
+  const [scheduleClientSearch, setScheduleClientSearch] = useState<string>('');
+  const [showScheduleClientDropdown, setShowScheduleClientDropdown] = useState<boolean>(false);
+  const [scheduleFormData, setScheduleFormData] = useState({
+    clientId: '' as string | number,
+    clientName: '',
+    clientPhone: '',
+    clientEmail: '',
+    date: new Date().toISOString().substring(0, 10),
+    packageIdx: '',
+    startTime: '18:00',
+    endTime: '21:00',
+    clientType: 'Personal',
+    eventCategory: 'Wedding',
+    eventName: '',
+    location: '',
+    notes: '',
+    status: 'Tentative',
+  });
+
+  const computeDurationLabel = (start: string, end: string) => {
+    if (!start || !end) return 'Durasi belum dihitung';
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return 'Durasi belum dihitung';
+    let diffMins = (eh * 60 + em) - (sh * 60 + sm);
+    if (diffMins <= 0) diffMins += 24 * 60;
+    const h = Math.floor(diffMins / 60);
+    const m = diffMins % 60;
+    return m > 0 ? `${h} Jam ${m} Menit` : `${h} Jam`;
+  };
 
   // Financials State
   const [financialData, setFinancialData] = useState<FinancialData | null>(null);
@@ -197,10 +231,14 @@ export default function Dashboard({
   const [wardrobeList, setWardrobeList] = useState<any[]>([]);
   const [wardrobeLoading, setWardrobeLoading] = useState<boolean>(false);
   const [showAddWardrobeModal, setShowAddWardrobeModal] = useState<boolean>(false);
+  const [showWardrobePickerModal, setShowWardrobePickerModal] = useState<boolean>(false);
+  const [wardrobePickerSearch, setWardrobePickerSearch] = useState<string>('');
+  const [editingWardrobeId, setEditingWardrobeId] = useState<number | null>(null);
   const [newWardrobeName, setNewWardrobeName] = useState<string>('');
   const [newWardrobeColor, setNewWardrobeColor] = useState<string>('#D4AF37');
   const [newWardrobeCategory, setNewWardrobeCategory] = useState<string>('Formal');
   const [newWardrobeDesc, setNewWardrobeDesc] = useState<string>('');
+  const [newWardrobeStatus, setNewWardrobeStatus] = useState<string>('Siap Pakai');
   const [isSavingWardrobe, setIsSavingWardrobe] = useState<boolean>(false);
 
   // CMS Settings State (Real Database Sync)
@@ -219,7 +257,39 @@ export default function Dashboard({
   // CMS & Web Settings Navigation & Data State (100% Parity)
   const [showSettingsDropdown, setShowSettingsDropdown] = useState<boolean>(false);
   const [cmsSubTab, setCmsSubTab] = useState<'cms-bio' | 'cms-packages' | 'cms-policies' | 'cms-presskit' | 'cms-gallery'>('cms-bio');
-  const [webSubTab, setWebSubTab] = useState<'web-payment' | 'cms-categories' | 'cms-client-categories' | 'cms-wa-templates' | 'cms-cashflow-categories' | 'web-logo' | 'web-security'>('web-payment');
+  const [webSubTab, setWebSubTab] = useState<'web-payment' | 'cms-categories' | 'cms-client-categories' | 'cms-wa-templates' | 'cms-cashflow-categories' | 'web-logo' | 'web-security' | 'web-audit'>('web-payment');
+
+  // Audit Trail State
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLoading, setAuditLoading] = useState<boolean>(false);
+  const [auditModuleFilter, setAuditModuleFilter] = useState<string>('ALL');
+  const [auditActionFilter, setAuditActionFilter] = useState<string>('ALL');
+  const [auditSearch, setAuditSearch] = useState<string>('');
+
+  const loadAuditLogs = async (mod = auditModuleFilter, act = auditActionFilter, q = auditSearch) => {
+    setAuditLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (mod && mod !== 'ALL') params.set('module', mod);
+      if (act && act !== 'ALL') params.set('action', act);
+      if (q.trim()) params.set('q', q.trim());
+      const res = await fetch(`/api/cms/audit-logs?${params.toString()}`, { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        setAuditLogs(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load audit logs:', err);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (webSubTab === 'web-audit') {
+      loadAuditLogs();
+    }
+  }, [activeSection, webSubTab]);
 
   const [cmsPackages, setCmsPackages] = useState<any[]>([]);
   const [showPackageForm, setShowPackageForm] = useState<boolean>(false);
@@ -248,6 +318,161 @@ export default function Dashboard({
     target: 'packages' | 'policies' | 'presskit' | 'riders';
     title: string;
   } | null>(null);
+
+  // Global Themed Confirm / Prompt / Page Guide Modals
+  const [themedConfirm, setThemedConfirm] = useState<{
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    danger?: boolean;
+    onConfirm: () => void | Promise<void>;
+  } | null>(null);
+  const [themedPrompt, setThemedPrompt] = useState<{
+    title: string;
+    label: string;
+    placeholder?: string;
+    confirmLabel?: string;
+    onConfirm: (value: string) => void | Promise<void>;
+  } | null>(null);
+  const [themedPromptValue, setThemedPromptValue] = useState<string>('');
+  const [pageGuideModal, setPageGuideModal] = useState<{
+    title: string;
+    summary: string;
+    steps: string[];
+    tips: string[];
+  } | null>(null);
+
+  const openThemedConfirm = (opts: {
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    danger?: boolean;
+    onConfirm: () => void | Promise<void>;
+  }) => setThemedConfirm(opts);
+
+  const openThemedPrompt = (opts: {
+    title: string;
+    label: string;
+    placeholder?: string;
+    initialValue?: string;
+    confirmLabel?: string;
+    onConfirm: (value: string) => void | Promise<void>;
+  }) => {
+    setThemedPromptValue(opts.initialValue || '');
+    setThemedPrompt({
+      title: opts.title,
+      label: opts.label,
+      placeholder: opts.placeholder,
+      confirmLabel: opts.confirmLabel,
+      onConfirm: opts.onConfirm,
+    });
+  };
+
+  const PAGE_GUIDES: Record<string, { title: string; summary: string; steps: string[]; tips: string[] }> = {
+    overview: {
+      title: 'Panduan Dashboard Ringkasan',
+      summary: 'Pantau KPI bisnis MC, jadwal terdekat, serta ringkasan pelanggan aktif dalam satu layar.',
+      steps: [
+        'Cek kartu statistik pendapatan, jadwal terkunci, dan potensi proyek di bagian atas.',
+        'Tap kartu/baris pelanggan terbaru untuk melihat detail profil, mengedit data, atau langsung buka Command Center.',
+        'Gunakan tombol + Tambah Klien atau pintasan Event Command Center untuk aksi cepat.',
+      ],
+      tips: ['Di mode HP semua tabel otomatis tampil sebagai kartu agar mudah dibaca tanpa geser kanan-kiri.'],
+    },
+    customers: {
+      title: 'Panduan Direktori Pelanggan (CRM)',
+      summary: 'Kelola seluruh database klien, riwayat acara, kategori klien, dan komunikasi WhatsApp.',
+      steps: [
+        'Klik + Tambah Klien untuk menyimpan profil client baru beserta kontak WA & email.',
+        'Tap kartu/baris klien untuk membuka Detail Profil Klien (Edit, Hapus, Chat WA, atau masuk ECC).',
+        'Gunakan filter kategori & pencarian nama untuk menemukan data klien dengan cepat.',
+      ],
+      tips: ['Data pelanggan di sini otomatis muncul di pencarian Tambah Jadwal Kalender Acara.'],
+    },
+    calendar: {
+      title: 'Panduan Kalender Acara & Anti-Bentrok',
+      summary: 'Atur jadwal acara, cek status tanggal (Terkunci/Tentative/Review), dan cegah bentrok.',
+      steps: [
+        'Klik + Tambah Jadwal Baru, lalu cari & pilih Nama Client dari database pelanggan (No. WA terisi otomatis & terkunci).',
+        'Jika client belum terdaftar, klik tombol + Klien Baru di samping kolom pencarian.',
+        'Lengkapi paket aktif, jam mulai/selesai (estimasi durasi otomatis dihitung), venue, dan konsep acara.',
+      ],
+      tips: ['Klik acara di kalender untuk langsung masuk ke Event Command Center (ECC).'],
+    },
+    ecc: {
+      title: 'Panduan Event Command Center (ECC)',
+      summary: 'Pusat kendali satu acara: CRM & Tamu VIP, Keuangan & Invoice, Stage & Rundown, Musik, dan Vendor.',
+      steps: [
+        'Ikhtisar & CRM: Kelola Tamu VIP dan pilih gaun/jas langsung dari pop-up koleksi Wardrobe.',
+        'Keuangan & Invoice: Catat DP/Pelunasan, pantau Expense Tracker (otomatis masuk Cash Flow), dan klik Pratinjau Invoice.',
+        'Stage & Rundown / Musik / Vendor: Susun rundown panggung, cue lagu, dan koordinasi operator musik.',
+      ],
+      tips: ['Semua pemasukan & pengeluaran di ECC otomatis tersinkron ke menu Cash Flow.'],
+    },
+    cashflow: {
+      title: 'Panduan Cash Flow (Arus Kas)',
+      summary: 'Catat pemasukan & pengeluaran bisnis MC lengkap dengan bukti transaksi dan sinkronisasi ECC.',
+      steps: [
+        'Klik + Catat Transaksi Kas untuk input manual beserta upload foto/PDF bukti transaksi.',
+        'Pemasukan & pengeluaran dari ECC otomatis tercatat di sini dengan label [ECC].',
+        'Klik kartu/baris transaksi untuk View detail, Preview dokumen bukti, Edit, atau Hapus.',
+      ],
+      tips: ['Kategori arus kas mengikuti daftar dinamis yang Anda atur di Pengaturan Web.'],
+    },
+    wardrobe: {
+      title: 'Panduan Wardrobe Tracker',
+      summary: 'Inventarisasi gaun, jas, dan busana panggung beserta status kesiapan & frekuensi pemakaian.',
+      steps: [
+        'Klik + Tambah Gaun Baru untuk menambahkan busana ke katalog.',
+        'Gunakan tombol Edit atau Hapus pada kartu/baris busana untuk memperbarui status atau deskripsi.',
+        'Busana yang tersimpan bisa langsung di-assign ke acara lewat pop-up di ECC > Ikhtisar & CRM.',
+      ],
+      tips: ['Di layar HP, daftar busana otomatis tampil sebagai kartu lengkap dengan badge status.'],
+    },
+    'music-bank': {
+      title: 'Panduan Master Bank Music & Soundbar',
+      summary: 'Kelola koleksi lagu cue panggung dan efek suara instan (Instant Soundbar) yang persisten.',
+      steps: [
+        'Tambahkan lagu ke Bank Musik berdasarkan segmen (Entrance, Toast, Games, Finale) beserta instruksi MC.',
+        'Kelola Instant Soundbar (Tambah, Edit, Hapus, Upload MP3/WAV atau pakai preset synth) dan atur shortcut keyboard.',
+        'Centang "Bawa ke Stage" agar efek suara otomatis tersedia saat tampil di Stage Mode.',
+      ],
+      tips: ['Perubahan Soundbar & Bank Musik langsung tersimpan di server.'],
+    },
+    cms: {
+      title: 'Panduan Pengaturan CMS Konten',
+      summary: 'Atur konten publik Landing Page: Biodata MC, Paket Layanan, Kebijakan & FAQ, Press Kit, dan Galeri.',
+      steps: [
+        'Biodata & Galeri Portofolio: Upload foto langsung dari perangkat Anda.',
+        'Layanan: Tambah, Edit, atau gunakan Auto-Fill lalu klik Simpan Draft ke Server.',
+        'Kebijakan & Press Kit: Lengkapi T&C, FAQ, dan Riders agar tampil rapi di halaman publik.',
+      ],
+      tips: ['Setiap perubahan di CMS otomatis tercatat di Audit Trail.'],
+    },
+    'web-settings': {
+      title: 'Panduan Pengaturan Web & Audit Trail',
+      summary: 'Konfigurasi Pembayaran/QRIS, Kategori Dinamis, Template WA, Logo Web, Keamanan, dan Audit Trail.',
+      steps: [
+        'Kategori Acara, Klien & Arus Kas: Setiap kategori yang ditambahkan langsung muncul di semua dropdown aplikasi.',
+        'Template WA: Klik chip variabel {name}, {date}, {sisa}, dll. untuk menyisipkan data otomatis tanpa mengetik manual.',
+        'Audit Trail: Pantau seluruh riwayat Login dan perubahan CRUD secara real-time, lengkap dengan Export CSV.',
+      ],
+      tips: ['Di HP gunakan dropdown menu di bagian atas untuk berpindah antar 8 sub-menu Pengaturan Web.'],
+    },
+    guide: {
+      title: 'Panduan Lengkap MC Connect',
+      summary: 'Pusat dokumentasi alur kerja MC Connect dari awal hingga selesai.',
+      steps: [
+        'Pelajari alur kerja harian MC, daftar fitur, dan tombol aksi cepat.',
+        'Gunakan tombol ? Panduan di pojok header halaman mana pun untuk bantuan cepat sesuai halaman tersebut.',
+      ],
+      tips: ['Seluruh fitur dirancang responsif untuk HP maupun Desktop.'],
+    },
+  };
+
+  const openPageGuide = (key: string) => {
+    setPageGuideModal(PAGE_GUIDES[key] || PAGE_GUIDES.overview);
+  };
 
   const [cmsPressKit, setCmsPressKit] = useState<Record<string, string>>({
     stageName: '', spesialisasi: '', tagline: '', bio: '',
@@ -389,57 +614,105 @@ export default function Dashboard({
   });
 
   const playSoundItem = (item: any) => {
+    if (item.audio_url) {
+      try {
+        const audio = new Audio(item.audio_url);
+        audio.volume = Math.min(1, Math.max(0.1, (item.vol || 80) / 100));
+        audio.play().catch(() => playChime());
+      } catch {
+        playChime();
+      }
+      toast.info(`Memutar audio: ${item.name} [${item.key || item.shortcut || ''}]`);
+      return;
+    }
     const n = (item.name || '').toLowerCase();
+    const pt = (item.preset_type || '').toLowerCase();
     const ico = item.icon || '';
-    if (n.includes('fanfare') || ico === '🎺') playFanfare();
-    else if (n.includes('drum') || ico === '🥁') playDrumRoll();
-    else if (n.includes('applause') || n.includes('tepuk') || ico === '👏') playApplause();
-    else if (n.includes('chime') || ico === '✨' || ico === '🔔') playChime();
-    else if (n.includes('buzzer') || ico === '🚨') playBuzzer();
+    if (pt === 'fanfare' || n.includes('fanfare') || ico === '🎺') playFanfare();
+    else if (pt === 'drumroll' || n.includes('drum') || ico === '🥁') playDrumRoll();
+    else if (pt === 'applause' || n.includes('applause') || n.includes('tepuk') || ico === '👏') playApplause();
+    else if (pt === 'chime' || n.includes('chime') || ico === '✨' || ico === '🔔') playChime();
+    else if (pt === 'buzzer' || n.includes('buzzer') || ico === '🚨') playBuzzer();
     else playChime();
-    toast.info(`Memutar sound effect: ${item.name} [${item.key || ''}]`);
+    toast.info(`Memutar sound effect: ${item.name} [${item.key || item.shortcut || ''}]`);
   };
 
-  const resetSoundboardToDefault = () => {
-    setSoundboardList([
-      { id: 1, name: 'Fanfare Megah', icon: '🎺', key: '1', source: 'Web Audio DSP (Synth)', cat: 'Intro & Pemenang', vol: 80, enabled: true },
-      { id: 2, name: 'Drumroll Penasaran', icon: '🥁', key: '2', source: 'Web Audio DSP (Noise)', cat: 'Momen Tegang', vol: 85, enabled: true },
-      { id: 3, name: 'Tepuk Tangan Meriah (Applause)', icon: '👏', key: '3', source: 'Web Audio DSP (Synth)', cat: 'Apresiasi & Sambutan', vol: 75, enabled: true },
-      { id: 4, name: 'Chime Berkilau (Magic)', icon: '✨', key: '4', source: 'Web Audio DSP (Bell)', cat: 'Transisi Elegan', vol: 70, enabled: true },
-      { id: 5, name: 'Buzzer Salah / Tet-tot', icon: '🚨', key: '5', source: 'Web Audio DSP (Tone)', cat: 'Games & Kuis', vol: 90, enabled: true },
-      { id: 6, name: 'Tada! Victory Stinger', icon: '🎉', key: '6', source: 'Web Audio DSP (Chords)', cat: 'Pemberian Hadiah', vol: 80, enabled: true },
-    ]);
-    toast.success('Soundboard direset ke preset default 6 efek panggung standar.');
+  const mapSoundboardFromApi = (arr: any[]) =>
+    arr.map((s: any, idx: number) => ({
+      id: s.id,
+      name: s.name,
+      icon: s.preset_type === 'drumroll' ? '🥁' : s.preset_type === 'applause' ? '👏' : s.preset_type === 'buzzer' ? '🚨' : s.preset_type === 'chime' ? '✨' : '🎺',
+      key: s.shortcut || String(idx + 1),
+      shortcut: s.shortcut || String(idx + 1),
+      cat: s.category || 'Efek Panggung',
+      category: s.category || 'Efek Panggung',
+      preset_type: s.preset_type || 'fanfare',
+      audio_url: s.audio_url || null,
+      color: s.color || '#D4AF37',
+      vol: 80,
+      enabled: s.carry_to_stage !== false,
+      source: s.audio_url ? 'Custom Audio File' : 'Web Audio DSP (Synth)',
+    }));
+
+  const resetSoundboardToDefault = async () => {
+    try {
+      const res = await cmsJsonRequest('/api/cms/soundboard/reset', 'POST', {});
+      if (Array.isArray(res?.data)) setSoundboardList(mapSoundboardFromApi(res.data));
+      toast.success('Soundboard direset ke preset default 6 efek panggung standar.');
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal mereset soundboard.');
+    }
   };
 
-  const handleSaveSoundboard = () => {
+  const handleSaveSoundboard = async () => {
     if (!soundboardFormData.name.trim()) {
       toast.error('Nama efek suara harus diisi!');
       return;
     }
-    if (editingSoundboardIndex !== null) {
-      const updated = [...soundboardList];
-      updated[editingSoundboardIndex] = { ...soundboardFormData, id: soundboardList[editingSoundboardIndex].id };
-      setSoundboardList(updated);
-      toast.success(`Sound effect "${soundboardFormData.name}" berhasil diperbarui!`);
-    } else {
-      const newItem = {
-        ...soundboardFormData,
-        id: Date.now(),
-        enabled: soundboardFormData.enabled !== false,
+    try {
+      const existingId = editingSoundboardIndex !== null ? soundboardList[editingSoundboardIndex]?.id : undefined;
+      const payload = {
+        ...(typeof existingId === 'number' && existingId < 1000000000000 ? { id: existingId } : {}),
+        name: soundboardFormData.name.trim(),
+        shortcut: soundboardFormData.key || soundboardFormData.shortcut || '',
+        category: soundboardFormData.cat || soundboardFormData.category || 'Sound Effect',
+        preset_type: soundboardFormData.preset_type || 'fanfare',
+        audio_url: soundboardFormData.audio_url || null,
+        color: soundboardFormData.color || '#D4AF37',
+        carry_to_stage: soundboardFormData.enabled !== false,
       };
-      setSoundboardList(prev => [...prev, newItem]);
-      toast.success(`Sound effect "${soundboardFormData.name}" berhasil ditambahkan!`);
+      const res = await cmsJsonRequest('/api/cms/soundboard', 'POST', payload);
+      if (Array.isArray(res?.data)) setSoundboardList(mapSoundboardFromApi(res.data));
+      toast.success(`Sound effect "${soundboardFormData.name}" berhasil disimpan!`);
+      setIsAddSoundboardModalOpen(false);
+    } catch (err: any) {
+      toast.error(err.message || 'Gagal menyimpan soundboard.');
     }
-    setIsAddSoundboardModalOpen(false);
   };
 
   const handleDeleteSoundboard = (idx: number) => {
     const item = soundboardList[idx];
-    if (window.confirm(`Hapus sound effect "${item.name}"?`)) {
-      setSoundboardList(prev => prev.filter((_, i) => i !== idx));
-      toast.info(`Sound effect "${item.name}" dihapus.`);
-    }
+    if (!item) return;
+    openThemedConfirm({
+      title: 'Hapus Sound Effect',
+      message: `Hapus sound effect "${item.name}" dari soundboard?`,
+      confirmLabel: 'Hapus',
+      danger: true,
+      onConfirm: async () => {
+        if (item.id && typeof item.id === 'number') {
+          try {
+            const res = await cmsJsonRequest(`/api/cms/soundboard/${item.id}`, 'DELETE');
+            if (Array.isArray(res?.data)) setSoundboardList(res.data);
+            else setSoundboardList(prev => prev.filter((_, i) => i !== idx));
+          } catch {
+            setSoundboardList(prev => prev.filter((_, i) => i !== idx));
+          }
+        } else {
+          setSoundboardList(prev => prev.filter((_, i) => i !== idx));
+        }
+        toast.info(`Sound effect "${item.name}" dihapus.`);
+      },
+    });
   };
 
   const handleToggleSoundboardEnabled = (idx: number) => {
@@ -592,6 +865,9 @@ export default function Dashboard({
             const exp = d.cashflow_categories.filter((c: any) => c.tipe === 'out' || c.tipe === 'expense');
             if (inc.length > 0) setCashflowIncomeCategories(inc.map((c: any) => ({ nama: c.nama || '', warna: c.warna || '#10B981' })));
             if (exp.length > 0) setCashflowExpenseCategories(exp.map((c: any) => ({ nama: c.nama || '', warna: c.warna || '#EF4444' })));
+          }
+          if (Array.isArray(d.soundboard) && d.soundboard.length > 0) {
+            setSoundboardList(mapSoundboardFromApi(d.soundboard));
           }
         }
       })
@@ -772,7 +1048,7 @@ export default function Dashboard({
         id: ev.customerId || ev.id || idx + 1,
         name,
         phone: phone || '0812' + (1000000 + idx),
-        email: name.toLowerCase().replace(/[^a-z]/g, '') + '@gmail.com',
+        email: (ev as any).email || (name.toLowerCase().replace(/[^a-z]/g, '') + '@gmail.com'),
         category: cat,
         clientCategory: clientCat,
         eventName: ev.title || ev.nama_acara || 'Acara Panggung',
@@ -873,9 +1149,21 @@ export default function Dashboard({
       .finally(() => setFinancialLoading(false));
   }, [selectedEventId]);
 
-  // Persist ECC metadata (rundown, stickyNotes, vipProtocols, checklist)
+  // Persist ECC metadata (rundown, stickyNotes, vipProtocols, checklist, wardrobe)
   const persistEventMetadata = async (patch: Record<string, any>) => {
     if (!selectedEventId) return;
+    setEvents((prev) =>
+      prev.map((ev) => {
+        if (ev.id !== selectedEventId) return ev;
+        const baseMeta =
+          typeof ev.metadata === 'string'
+            ? (() => {
+                try { return JSON.parse(ev.metadata); } catch { return {}; }
+              })()
+            : (ev.metadata || {});
+        return { ...ev, metadata: { ...baseMeta, ...patch } };
+      })
+    );
     try {
       await fetch(`/api/cms/events/${selectedEventId}`, {
         method: 'PUT',
@@ -991,6 +1279,36 @@ export default function Dashboard({
     return data;
   };
 
+  const refreshEvents = async () => {
+    try {
+      const res = await fetch('/api/cms/events', { credentials: 'same-origin' });
+      const resData = await res.json().catch(() => null);
+      if (resData?.success && Array.isArray(resData.data)) {
+        setEvents(resData.data);
+      }
+    } catch {}
+  };
+
+  const handleDeleteCustomer = (cust: CustomerItem) => {
+    openThemedConfirm({
+      title: 'Hapus Data Klien',
+      message: `Hapus data klien "${cust.name}" beserta acara terkait dari database?`,
+      confirmLabel: 'Ya, Hapus Klien',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await cmsJsonRequest(`/api/cms/customers/${cust.id}`, 'DELETE');
+          setEvents(prev => prev.filter(e => e.id !== cust.eventId && e.customerId !== cust.id));
+          if (selectedCustomer?.id === cust.id) setSelectedCustomer(null);
+          if (editingCustomer?.id === cust.id) setEditingCustomer(null);
+          toast.success(`Data klien ${cust.name} berhasil dihapus dari database.`);
+        } catch (err: any) {
+          toast.error(err.message || 'Gagal menghapus data klien.');
+        }
+      },
+    });
+  };
+
   // CRUD Layanan (Paket & Tarif)
   const savePackagesToServer = async (nextPackages: any[], successMsg: string) => {
     setIsSavingSettings(true);
@@ -1040,10 +1358,17 @@ export default function Dashboard({
     }
   };
 
-  const handleDeletePackage = async (idx: number) => {
-    if (!confirm('Hapus paket layanan ini dari etalase?')) return;
-    const next = cmsPackages.filter((_, i) => i !== idx);
-    await savePackagesToServer(next, 'Paket layanan dihapus.');
+  const handleDeletePackage = (idx: number) => {
+    openThemedConfirm({
+      title: 'Hapus Paket Layanan',
+      message: 'Hapus paket layanan ini dari etalase?',
+      confirmLabel: 'Hapus Paket',
+      danger: true,
+      onConfirm: async () => {
+        const next = cmsPackages.filter((_, i) => i !== idx);
+        await savePackagesToServer(next, 'Paket layanan dihapus.');
+      },
+    });
   };
 
   // CRUD Press Kit & Riders
@@ -1219,15 +1544,22 @@ export default function Dashboard({
     }
   };
 
-  const handleDeleteRider = async (dbId: number) => {
-    if (!confirm('Hapus item rider ini?')) return;
-    try {
-      await cmsJsonRequest(`/api/cms/riders/${dbId}`, 'DELETE');
-      setCmsRiders((prev) => prev.filter((r) => r.db_id !== dbId));
-      toast.success('Rider dihapus.');
-    } catch (err: any) {
-      toast.error(err.message || 'Gagal menghapus rider.');
-    }
+  const handleDeleteRider = (dbId: number) => {
+    openThemedConfirm({
+      title: 'Hapus Item Rider',
+      message: 'Hapus item rider ini dari daftar kebutuhan teknis?',
+      confirmLabel: 'Hapus',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await cmsJsonRequest(`/api/cms/riders/${dbId}`, 'DELETE');
+          setCmsRiders((prev) => prev.filter((r) => r.db_id !== dbId));
+          toast.success('Rider dihapus.');
+        } catch (err: any) {
+          toast.error(err.message || 'Gagal menghapus rider.');
+        }
+      },
+    });
   };
 
   // CRUD Galeri Portofolio
@@ -1299,19 +1631,26 @@ export default function Dashboard({
     }
   };
 
-  const handleDeleteGalleryItem = async (item: any, idx: number) => {
-    if (!confirm('Hapus foto ini dari galeri portofolio?')) return;
-    try {
-      if (item.db_id) {
-        await cmsJsonRequest(`/api/cms/gallery/${item.db_id}`, 'DELETE');
-        setCmsGallery((prev) => prev.filter((g) => g.db_id !== item.db_id));
-      } else {
-        setCmsGallery((prev) => prev.filter((_, i) => i !== idx));
-      }
-      toast.success('Foto dihapus.');
-    } catch (err: any) {
-      toast.error(err.message || 'Gagal menghapus foto.');
-    }
+  const handleDeleteGalleryItem = (item: any, idx: number) => {
+    openThemedConfirm({
+      title: 'Hapus Foto Portofolio',
+      message: 'Hapus foto ini dari galeri portofolio?',
+      confirmLabel: 'Hapus Foto',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          if (item.db_id) {
+            await cmsJsonRequest(`/api/cms/gallery/${item.db_id}`, 'DELETE');
+            setCmsGallery((prev) => prev.filter((g) => g.db_id !== item.db_id));
+          } else {
+            setCmsGallery((prev) => prev.filter((_, i) => i !== idx));
+          }
+          toast.success('Foto dihapus.');
+        } catch (err: any) {
+          toast.error(err.message || 'Gagal menghapus foto.');
+        }
+      },
+    });
   };
 
   // Handler Simpan Rekening Bank & QRIS Statis
@@ -1621,22 +1960,29 @@ export default function Dashboard({
   const handleDeleteRundownSegment = (idx: number) => {
     const item = rundownList[idx];
     if (!item) return;
-    if (!window.confirm(`Hapus segmen: "${item.title}"?`)) return;
-    const updated = rundownList.filter((_, i) => i !== idx);
-    setRundownList(updated);
-    toast.success('Segmen berhasil dihapus!');
+    openThemedConfirm({
+      title: 'Hapus Segmen Rundown',
+      message: `Hapus segmen "${item.title}" dari susunan acara?`,
+      confirmLabel: 'Hapus Segmen',
+      danger: true,
+      onConfirm: () => {
+        const updated = rundownList.filter((_, i) => i !== idx);
+        setRundownList(updated);
+        toast.success('Segmen berhasil dihapus!');
 
-    if (activeEvent) {
-      const meta = typeof activeEvent.metadata === 'string' ? JSON.parse(activeEvent.metadata || '{}') : (activeEvent.metadata || {});
-      meta.rundown = updated;
-      activeEvent.rundown = updated;
-      fetch(`/api/cms/events/${activeEvent.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ metadata: meta })
-      }).catch(err => console.error(err));
-    }
+        if (activeEvent) {
+          const meta = typeof activeEvent.metadata === 'string' ? JSON.parse(activeEvent.metadata || '{}') : (activeEvent.metadata || {});
+          meta.rundown = updated;
+          activeEvent.rundown = updated;
+          fetch(`/api/cms/events/${activeEvent.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ metadata: meta })
+          }).catch(err => console.error(err));
+        }
+      },
+    });
   };
 
   const handleMoveRundownSegment = (idx: number, dir: -1 | 1) => {
@@ -1661,10 +2007,7 @@ export default function Dashboard({
     }
   };
 
-  const handleApplyDefaultRundown = () => {
-    if (rundownList.length > 0 && !window.confirm('Terapkan susunan acara default (bawaan)? Data yang ada akan ditimpa.')) {
-      return;
-    }
+  const applyDefaultRundownExec = () => {
     const defaultTemplate: RundownSegment[] = [
       { id: 1, start_time: '18:30', end_time: '19:00', time: '18:30 - 19:00', title: 'Open Gate & Welcoming', prompter: 'Selamat datang para tamu undangan yang berbahagia, silakan menempati kursi yang telah disediakan.', isDone: true, music: 'A Thousand Years', cue_music: 'A Thousand Years', cue_instruction: 'Putar saat pintu dibuka', pic: 'Tim WO', segmentType: 'opening', tone: 'romantic_warm' },
       { id: 2, start_time: '19:00', end_time: '19:15', time: '19:00 - 19:15', title: 'Grand Entrance', prompter: 'Hadirin sekalian, mari kita sambut kehadiran bintang utama kita malam ini...', isDone: false, music: 'Canon in D Strings', cue_music: 'Canon in D Strings', cue_instruction: 'Volume 80% saat mempelai masuk', pic: 'MC & Tim WO', segmentType: 'entrance', tone: 'elegant_luxury' },
@@ -1688,6 +2031,20 @@ export default function Dashboard({
         body: JSON.stringify({ metadata: meta })
       }).catch(err => console.error(err));
     }
+  };
+
+  const handleApplyDefaultRundown = () => {
+    if (rundownList.length > 0) {
+      openThemedConfirm({
+        title: 'Terapkan Rundown Default',
+        message: 'Terapkan susunan acara default (bawaan)? Data rundown yang ada saat ini akan ditimpa.',
+        confirmLabel: 'Ya, Timpa Rundown',
+        danger: true,
+        onConfirm: applyDefaultRundownExec,
+      });
+      return;
+    }
+    applyDefaultRundownExec();
   };
 
   // --- Modal Cetak Rundown Print Handler ---
@@ -1731,24 +2088,31 @@ export default function Dashboard({
     }
   };
 
-  const handleDeleteExpense = async (expenseId: number) => {
-    if (!window.confirm('Hapus pencatatan pengeluaran ini?')) return;
-    try {
-      const res = await fetch(`/api/cms/cashflow-transactions/${expenseId}`, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      });
-      if (res.ok) {
-        toast.success('Pengeluaran berhasil dihapus!');
-        fetch(`/api/events/${selectedEventId}/financials`, { credentials: 'same-origin' })
-          .then(r => r.json())
-          .then(d => { if (d.success && d.data) setFinancialData(d.data); });
-      } else {
-        toast.error('Gagal menghapus pengeluaran.');
-      }
-    } catch {
-      toast.error('Gagal menghubungi server.');
-    }
+  const handleDeleteExpense = (expenseId: number) => {
+    openThemedConfirm({
+      title: 'Hapus Pengeluaran',
+      message: 'Hapus pencatatan pengeluaran ini?',
+      confirmLabel: 'Hapus',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/cms/cashflow-transactions/${expenseId}`, {
+            method: 'DELETE',
+            credentials: 'same-origin'
+          });
+          if (res.ok) {
+            toast.success('Pengeluaran berhasil dihapus!');
+            fetch(`/api/events/${selectedEventId}/financials`, { credentials: 'same-origin' })
+              .then(r => r.json())
+              .then(d => { if (d.success && d.data) setFinancialData(d.data); });
+          } else {
+            toast.error('Gagal menghapus pengeluaran.');
+          }
+        } catch {
+          toast.error('Gagal menghubungi server.');
+        }
+      },
+    });
   };
 
   // --- Update Payment Status Handler ---
@@ -1825,42 +2189,51 @@ export default function Dashboard({
   };
 
   // Handler Hapus Acara dari Header ECC
-  const handleDeleteEvent = async (eventId: number) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus acara ini dari kalender & command center?')) return;
-    try {
-      await fetch(`/api/cms/events/${eventId}`, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      });
-      toast.success('Acara berhasil dihapus.');
-      setEvents(prev => prev.filter(e => e.id !== eventId));
-      const remaining = events.filter(e => e.id !== eventId);
-      if (remaining.length > 0) {
-        onSelectEvent(remaining[0].id);
-      }
-    } catch(err) {
-      toast.error('Gagal menghapus acara.');
-    }
+  const handleDeleteEvent = (eventId: number) => {
+    openThemedConfirm({
+      title: 'Hapus Acara',
+      message: 'Apakah Anda yakin ingin menghapus acara ini dari kalender & command center?',
+      confirmLabel: 'Ya, Hapus Acara',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await fetch(`/api/cms/events/${eventId}`, {
+            method: 'DELETE',
+            credentials: 'same-origin'
+          });
+          toast.success('Acara berhasil dihapus.');
+          setEvents(prev => prev.filter(e => e.id !== eventId));
+          const remaining = events.filter(e => e.id !== eventId);
+          if (remaining.length > 0) {
+            onSelectEvent(remaining[0].id);
+          }
+        } catch {
+          toast.error('Gagal menghapus acara.');
+        }
+      },
+    });
   };
 
-  // Handler Tambah Jas ke Katalog Wardrobe Database
+  // Handler Tambah / Edit Busana ke Katalog Wardrobe Database
   const handleAddWardrobe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newWardrobeName.trim()) {
-      toast.error('Nama jas wajib diisi!');
+      toast.error('Nama busana wajib diisi!');
       return;
     }
     setIsSavingWardrobe(true);
-    const newItem = {
+    const payloadItem = {
       name: newWardrobeName,
-      desc: newWardrobeDesc || 'Jas panggung MC koleksi resmi.',
+      desc: newWardrobeDesc || 'Busana panggung MC koleksi resmi.',
       colorHex: newWardrobeColor,
       colorName: newWardrobeCategory || 'Formal',
       imgUrl: 'https://images.unsplash.com/photo-1594938291221-94f18cbb5660?q=80&w=200&auto=format&fit=crop',
-      status: 'Siap Pakai',
+      status: newWardrobeStatus || 'Siap Pakai',
     };
 
-    const updated = [...wardrobeList, newItem];
+    const updated = editingWardrobeId !== null
+      ? wardrobeList.map((w) => ((w.db_id === editingWardrobeId || w.id === editingWardrobeId) ? { ...w, ...payloadItem } : w))
+      : [...wardrobeList, payloadItem];
     try {
       const res = await fetch('/api/cms/wardrobe-catalog', {
         method: 'POST',
@@ -1873,17 +2246,19 @@ export default function Dashboard({
       });
       const data = await res.json();
       if (data.success) {
-        toast.success('Jas baru berhasil ditambahkan ke katalog database!');
+        toast.success(editingWardrobeId !== null ? 'Busana berhasil diperbarui!' : 'Busana baru berhasil ditambahkan ke katalog database!');
         setShowAddWardrobeModal(false);
+        setEditingWardrobeId(null);
         setNewWardrobeName('');
         setNewWardrobeDesc('');
+        setNewWardrobeStatus('Siap Pakai');
         // Refresh catalog from DB
         const fresh = await fetch('/api/cms/wardrobe-catalog', { credentials: 'same-origin' }).then((r) => r.json());
         if (fresh.success && Array.isArray(fresh.data)) {
           setWardrobeList(fresh.data);
         }
       } else {
-        toast.error(data.message || 'Gagal menambahkan jas.');
+        toast.error(data.message || 'Gagal menyimpan busana.');
       }
     } catch (err: any) {
       toast.error('Gagal menghubungi server: ' + err.message);
@@ -1893,24 +2268,31 @@ export default function Dashboard({
   };
 
   // Handler Hapus Jas dari Database
-  const handleDeleteWardrobe = async (dbId: number) => {
-    if (!confirm('Hapus jas ini dari katalog database?')) return;
-    try {
-      const res = await fetch(`/api/cms/wardrobe-catalog/${dbId}`, {
-        method: 'DELETE',
-        headers: { 'Accept': 'application/json' },
-        credentials: 'same-origin',
-      });
-      const data = await res.json();
-      if (data.success) {
-        toast.success('Jas berhasil dihapus dari database.');
-        setWardrobeList((prev) => prev.filter((item) => item.db_id !== dbId && item.id !== 'w_' + dbId));
-      } else {
-        toast.error(data.message || 'Gagal menghapus jas.');
-      }
-    } catch (err: any) {
-      toast.error('Gagal menghapus: ' + err.message);
-    }
+  const handleDeleteWardrobe = (dbId: number) => {
+    openThemedConfirm({
+      title: 'Hapus Busana Wardrobe',
+      message: 'Hapus busana ini dari katalog database?',
+      confirmLabel: 'Hapus',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/cms/wardrobe-catalog/${dbId}`, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+          });
+          const data = await res.json();
+          if (data.success) {
+            toast.success('Busana berhasil dihapus dari database.');
+            setWardrobeList((prev) => prev.filter((item) => item.db_id !== dbId && item.id !== 'w_' + dbId));
+          } else {
+            toast.error(data.message || 'Gagal menghapus busana.');
+          }
+        } catch (err: any) {
+          toast.error('Gagal menghapus: ' + err.message);
+        }
+      },
+    });
   };
 
   const getBreadcrumbTitle = (section: AdminSection) => {
@@ -2031,7 +2413,22 @@ export default function Dashboard({
   const [newCfCategory, setNewCfCategory] = useState<string>('Operasional Umum MC');
   const [newCfDesc, setNewCfDesc] = useState<string>('');
   const [newCfDate, setNewCfDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [newCfProofFile, setNewCfProofFile] = useState<File | null>(null);
+  const [editingCfId, setEditingCfId] = useState<number | null>(null);
+  const [selectedCashflow, setSelectedCashflow] = useState<any | null>(null);
   const [isSavingCf, setIsSavingCf] = useState<boolean>(false);
+
+  const openEditCashflow = (t: any) => {
+    setEditingCfId(typeof t.id === 'number' ? t.id : null);
+    setNewCfType(t.type === 'in' ? 'in' : 'out');
+    setNewCfAmount(String(t.amount || ''));
+    setNewCfCategory(t.category || (t.type === 'in' ? 'Pendapatan Booking' : 'Operasional Umum MC'));
+    setNewCfDesc(t.desc || '');
+    setNewCfDate(t.date || new Date().toISOString().split('T')[0]);
+    setNewCfProofFile(null);
+    setSelectedCashflow(null);
+    setShowAddCashModal(true);
+  };
 
   // Load Cashflow from Backend
   const loadCashflow = async () => {
@@ -2055,7 +2452,7 @@ export default function Dashboard({
     loadCashflow();
   }, []);
 
-  // Save new cashflow transaction
+  // Save or update cashflow transaction (supports multipart proof upload)
   const handleSaveCashflow = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(newCfAmount.replace(/[^0-9]/g, ''));
@@ -2065,24 +2462,33 @@ export default function Dashboard({
     }
     setIsSavingCf(true);
     try {
+      const formData = new FormData();
+      if (editingCfId) formData.append('id', String(editingCfId));
+      formData.append('type', newCfType);
+      formData.append('category', newCfCategory);
+      formData.append('amount', String(amountNum));
+      formData.append('date', newCfDate);
+      formData.append('desc', newCfDesc || (newCfType === 'in' ? 'Pemasukan Kas' : 'Pengeluaran Operasional'));
+      if (newCfProofFile) {
+        formData.append('proof', newCfProofFile);
+      }
       const res = await fetch('/api/cms/cashflow-transactions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': (window as any).CSRF_TOKEN || '',
+        },
         credentials: 'same-origin',
-        body: JSON.stringify({
-          type: newCfType,
-          category: newCfCategory,
-          amount: amountNum,
-          date: newCfDate,
-          desc: newCfDesc || (newCfType === 'in' ? 'Pemasukan Kas' : 'Pengeluaran Operasional')
-        }),
+        body: formData,
       });
       const data = await res.json();
       if (data && data.success) {
-        toast.success(data.message || 'Transaksi kas berhasil dicatat!');
+        toast.success(data.message || 'Transaksi kas berhasil disimpan!');
         setShowAddCashModal(false);
+        setEditingCfId(null);
         setNewCfAmount('');
         setNewCfDesc('');
+        setNewCfProofFile(null);
         loadCashflow();
       } else {
         toast.error(data.message || 'Gagal menyimpan transaksi.');
@@ -2095,23 +2501,30 @@ export default function Dashboard({
   };
 
   // Delete cashflow transaction
-  const handleDeleteCashflow = async (id: number | string) => {
-    if (!confirm('Hapus transaksi kas ini?')) return;
-    try {
-      const res = await fetch(`/api/cms/cashflow-transactions/${id}`, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      });
-      const data = await res.json();
-      if (data && data.success) {
-        toast.success('Transaksi berhasil dihapus');
-        setCashflowList(prev => prev.filter(t => t.id !== id));
-      } else {
-        toast.error(data.message || 'Gagal menghapus transaksi.');
-      }
-    } catch (err: any) {
-      toast.error('Terjadi kesalahan: ' + err.message);
-    }
+  const handleDeleteCashflow = (id: number | string) => {
+    openThemedConfirm({
+      title: 'Hapus Transaksi Kas',
+      message: 'Hapus transaksi kas ini secara permanen?',
+      confirmLabel: 'Ya, Hapus',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`/api/cms/cashflow-transactions/${id}`, {
+            method: 'DELETE',
+            credentials: 'same-origin'
+          });
+          const data = await res.json();
+          if (data && data.success) {
+            toast.success('Transaksi berhasil dihapus');
+            setCashflowList(prev => prev.filter(t => t.id !== id));
+          } else {
+            toast.error(data.message || 'Gagal menghapus transaksi.');
+          }
+        } catch (err: any) {
+          toast.error('Terjadi kesalahan: ' + err.message);
+        }
+      },
+    });
   };
 
   // Unified Transactions (Cashflow DB + Event Inflow sync)
@@ -2463,6 +2876,16 @@ export default function Dashboard({
             <div className="live-time-pill">
               ⏰ <span>{liveTime} WIB</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => openPageGuide(activeSection === 'dashboard' ? 'overview' : activeSection === 'command-center' ? 'ecc' : activeSection === 'settings-web' ? 'web-settings' : activeSection === 'settings-cms' ? 'cms' : activeSection)}
+              className="btn btn-secondary btn-sm"
+              style={{ fontWeight: 700, borderColor: 'rgba(212,175,55,0.4)', color: 'var(--adm-gold)' }}
+              title="Panduan Fitur Halaman Ini"
+            >
+              <span>❓</span> <span className="hidden sm:inline">Panduan</span>
+            </button>
 
             <button 
               onClick={() => {
@@ -2930,16 +3353,74 @@ export default function Dashboard({
                     <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>Data Pelanggan & Klien Aktif Terbaru</h3>
                   </div>
                   <div className="dash-header-actions" style={{ display: 'flex', gap: '0.6rem' }}>
-                    <button className="btn btn-secondary btn-sm" onClick={() => setShowAddCustomerModal(true)}>
-                      + Tambah Klien
-                    </button>
                     <button className="btn btn-primary btn-sm" onClick={() => setActiveSection('customers')}>
                       Buka Direktori Pelanggan Lengkap ~
                     </button>
                   </div>
                 </div>
 
-                <div className="table-clean-wrapper">
+                {/* Mobile Card View (CRM Highlights) */}
+                <div className="md:hidden space-y-3">
+                  {customersList.length === 0 ? (
+                    <div className="text-center py-6 text-sm" style={{ color: 'var(--adm-text-muted)' }}>
+                      Belum ada data pelanggan aktif di database server.
+                    </div>
+                  ) : (
+                    customersList.slice(0, 8).map((c, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => setSelectedCustomer(c)}
+                        style={{
+                          padding: '0.9rem',
+                          borderRadius: '12px',
+                          background: 'rgba(255,255,255,0.03)',
+                          border: '1px solid var(--adm-border)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', marginBottom: '0.6rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                            <div style={{ width: '36px', height: '36px', flexShrink: 0, borderRadius: '50%', background: 'linear-gradient(135deg, #D4AF37, #B45309)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
+                              {c.name.substring(0, 2).toUpperCase()}
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>{c.phone || '-'}</div>
+                            </div>
+                          </div>
+                          <span className="badge" style={{ background: 'rgba(59,130,246,0.12)', color: '#60A5FA', border: '1px solid rgba(59,130,246,0.3)', flexShrink: 0 }}>
+                            {c.category}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--adm-text-secondary)', marginBottom: '0.5rem' }}>
+                          <div style={{ fontWeight: 600, color: '#F8FAFC' }}>{c.eventName}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>{c.date} • {c.clientCategory || 'REGULAR'}</div>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                          <span style={{ fontWeight: 800, color: 'var(--adm-gold)', fontSize: '0.88rem' }}>{formatRupiah(c.contractValue)}</span>
+                          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                            <span className={`badge ${c.paymentStatus.includes('LUNAS') ? 'badge-available' : c.paymentStatus.includes('DP') ? 'badge-tentative' : 'badge-review'}`}>
+                              {c.paymentStatus}
+                            </span>
+                            <span className={`badge ${c.calendarStatus === 'TERKUNCI' ? 'badge-locked' : 'badge-tentative'}`}>
+                              {c.calendarStatus}
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.65rem' }} onClick={(e) => e.stopPropagation()}>
+                          <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => setSelectedCustomer(c)}>
+                            👁️ Detail
+                          </button>
+                          <button className="btn btn-secondary btn-sm" style={{ color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.35)' }} onClick={() => setEditingCustomer(c)}>
+                            ✏️ Edit
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="table-clean-wrapper hidden md:block">
                   <table className="table-clean" style={{ width: '100%' }}>
                     <thead>
                       <tr style={{ cursor: 'pointer', userSelect: 'none' }}>
@@ -3000,13 +3481,23 @@ export default function Dashboard({
                               </span>
                             </td>
                             <td style={{ textAlign: 'right' }}>
-                              <button 
-                                className="btn btn-secondary btn-sm"
-                                onClick={() => setSelectedCustomer(c)}
-                                style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem' }}
-                              >
-                                Detail
-                              </button>
+                              <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end' }}>
+                                <button 
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => setSelectedCustomer(c)}
+                                  style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem' }}
+                                >
+                                  Detail
+                                </button>
+                                <button 
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => setEditingCustomer(c)}
+                                  title="Edit Klien"
+                                  style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.35)' }}
+                                >
+                                  ✏️
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -3375,10 +3866,10 @@ export default function Dashboard({
                           <span style={{ color: '#34D399', fontWeight: 800 }}>{formatRupiah(cust.rawPrice || 0)}</span>
                           <span style={{ color: 'var(--adm-text-muted)', fontSize: '0.75rem' }}>{cust.paymentStatus}</span>
                         </div>
-                        <div style={{ display: 'flex', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                           <button
                             className="btn btn-secondary btn-sm"
-                            style={{ flex: 1, fontSize: '0.75rem', color: '#34D399', borderColor: 'rgba(52,211,153,0.3)' }}
+                            style={{ flex: '1 1 28%', fontSize: '0.75rem', color: '#34D399', borderColor: 'rgba(52,211,153,0.3)' }}
                             onClick={() => {
                               setSelectedWaClient(cust);
                               if (waTemplates.length > 0) {
@@ -3395,20 +3886,34 @@ export default function Dashboard({
                           </button>
                           <button
                             className="btn btn-secondary btn-sm"
-                            style={{ flex: 1, fontSize: '0.75rem' }}
+                            style={{ flex: '1 1 28%', fontSize: '0.75rem' }}
                             onClick={() => setSelectedCustomer(cust)}
                           >
                             👁️ Detail
                           </button>
                           <button
+                            className="btn btn-secondary btn-sm"
+                            style={{ flex: '1 1 28%', fontSize: '0.75rem', color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.35)' }}
+                            onClick={() => setEditingCustomer(cust)}
+                          >
+                            ✏️ Edit
+                          </button>
+                          <button
                             className="btn btn-primary btn-sm"
-                            style={{ flex: 1, fontSize: '0.75rem', fontWeight: 800 }}
+                            style={{ flex: '1 1 45%', fontSize: '0.75rem', fontWeight: 800 }}
                             onClick={() => {
                               onSelectEvent(cust.eventId);
                               setActiveSection('command-center');
                             }}
                           >
                             ⚡ ECC
+                          </button>
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            style={{ flex: '1 1 35%', fontSize: '0.75rem', color: '#F87171', borderColor: 'rgba(248,113,113,0.3)' }}
+                            onClick={() => handleDeleteCustomer(cust)}
+                          >
+                            🗑️ Hapus
                           </button>
                         </div>
                       </div>
@@ -3620,6 +4125,15 @@ export default function Dashboard({
                                   </button>
 
                                   <button 
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => setEditingCustomer(cust)}
+                                    title="Edit Data Klien"
+                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.35)' }}
+                                  >
+                                    ✏️ Edit
+                                  </button>
+
+                                  <button 
                                     className="btn btn-primary btn-sm"
                                     onClick={() => {
                                       onSelectEvent(cust.eventId);
@@ -3642,12 +4156,7 @@ export default function Dashboard({
 
                                   <button 
                                     className="btn btn-secondary btn-sm"
-                                    onClick={() => {
-                                      if (confirm(`Hapus klien ${cust.name}?`)) {
-                                        setEvents(prev => prev.filter(e => e.id !== cust.eventId));
-                                        toast.info(`Data klien ${cust.name} dihapus.`);
-                                      }
-                                    }}
+                                    onClick={() => handleDeleteCustomer(cust)}
                                     title="Hapus Klien"
                                     style={{ padding: '0.25rem 0.45rem', fontSize: '0.75rem', color: '#F87171' }}
                                   >
@@ -3746,6 +4255,11 @@ export default function Dashboard({
                           fontSize: '0.8rem',
                           fontWeight: 700,
                           cursor: 'pointer',
+                          maxWidth: '100%',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
                         }}
                         title="Pilih Acara yang Sedang Dikelola"
                       >
@@ -3859,13 +4373,17 @@ export default function Dashboard({
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      alignItems: 'flex-end',
+                      alignItems: 'stretch',
                       justifyContent: 'flex-start',
-                      gap: '1.5rem',
+                      gap: '1rem',
+                      width: '100%',
+                      maxWidth: '100%',
+                      minWidth: 0,
+                      boxSizing: 'border-box',
                     }}
                   >
                     {/* Row 1: Status & Hapus */}
-                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%', justifyContent: 'space-between' }}>
                       <div
                         style={{
                           background: 'rgba(0,0,0,0.5)',
@@ -3873,6 +4391,9 @@ export default function Dashboard({
                           borderRadius: '12px',
                           display: 'flex',
                           alignItems: 'center',
+                          flex: '1 1 200px',
+                          minWidth: 0,
+                          maxWidth: '100%',
                           border: '1px solid rgba(255,255,255,0.15)',
                           boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.6)',
                         }}
@@ -3928,21 +4449,25 @@ export default function Dashboard({
                     </div>
 
                     {/* Row 2: Main Actions */}
-                    <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <div className="flex flex-wrap gap-2 justify-start md:justify-end w-full" style={{ maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
                       <a
                         href={`/stage?eventId=${activeEvent.id}`}
                         target="_blank"
                         rel="noreferrer"
                         className="btn btn-primary btn-sm"
                         style={{
-                          padding: '0.75rem 1.5rem',
-                          fontSize: '0.95rem',
+                          padding: '0.6rem 0.85rem',
+                          fontSize: '0.8rem',
                           fontWeight: 900,
-                          borderRadius: '12px',
+                          borderRadius: '10px',
                           boxShadow: '0 6px 20px rgba(212,175,55,0.4)',
                           textTransform: 'uppercase',
-                          letterSpacing: '0.5px',
+                          letterSpacing: '0.4px',
                           textDecoration: 'none',
+                          flex: '1 1 100%',
+                          maxWidth: '100%',
+                          boxSizing: 'border-box',
+                          justifyContent: 'center',
                         }}
                       >
                         ↑ MASUK STAGE MODE
@@ -3953,10 +4478,10 @@ export default function Dashboard({
                         rel="noreferrer"
                         className="btn btn-secondary btn-sm"
                         style={{
-                          padding: '0.75rem 1.25rem',
-                          fontSize: '0.9rem',
+                          padding: '0.55rem 0.85rem',
+                          fontSize: '0.8rem',
                           fontWeight: 800,
-                          borderRadius: '12px',
+                          borderRadius: '10px',
                           borderColor: 'rgba(255,255,255,0.25)',
                           background: 'rgba(255,255,255,0.06)',
                           textDecoration: 'none',
@@ -3968,10 +4493,10 @@ export default function Dashboard({
                       <button
                         className="btn btn-outline-gold btn-sm"
                         style={{
-                          padding: '0.75rem 1.25rem',
-                          fontSize: '0.9rem',
+                          padding: '0.55rem 0.85rem',
+                          fontSize: '0.8rem',
                           fontWeight: 800,
-                          borderRadius: '12px',
+                          borderRadius: '10px',
                         }}
                         onClick={() => {
                           setEditEventForm({
@@ -3993,10 +4518,10 @@ export default function Dashboard({
                         rel="noreferrer"
                         className="btn btn-secondary btn-sm"
                         style={{
-                          padding: '0.75rem 1.25rem',
-                          fontSize: '0.9rem',
+                          padding: '0.55rem 0.85rem',
+                          fontSize: '0.8rem',
                           fontWeight: 800,
-                          borderRadius: '12px',
+                          borderRadius: '10px',
                           textDecoration: 'none',
                         }}
                       >
@@ -4074,7 +4599,7 @@ export default function Dashboard({
                   onClick={() => setActiveTab('stage')}
                   className={`ecc-tab-btn ${(activeTab === 'stage' || activeTab === 'rundown') ? 'active' : ''}`}
                 >
-                  <span>Stage, Rundown & AI</span>
+                  <span>Stage & Rundown</span>
                 </button>
                 <button 
                   onClick={() => setActiveTab('music')}
@@ -4237,13 +4762,26 @@ export default function Dashboard({
                             className="btn btn-primary btn-sm"
                             style={{ padding: '0.15rem 0.45rem', fontSize: '0.75rem' }}
                             onClick={() => {
-                              const role = prompt('Masukkan Jabatan / Kategori Tamu (contoh: Menteri BUMN):');
-                              if (!role) return;
-                              const name = prompt('Masukkan Nama Lengkap & Gelar (contoh: Bpk. Erick Thohir):');
-                              if (!name) return;
-                              const next = [...eccVipProtocols, { role: role + ':', name }];
-                              setEccVipProtocols(next);
-                              persistEventMetadata({ vipProtocols: next });
+                              openThemedPrompt({
+                                title: 'Tambah Tamu VIP (Langkah 1/2)',
+                                label: 'Jabatan / Kategori Tamu:',
+                                placeholder: 'Contoh: Menteri BUMN',
+                                confirmLabel: 'Lanjut',
+                                onConfirm: (role) => {
+                                  openThemedPrompt({
+                                    title: 'Tambah Tamu VIP (Langkah 2/2)',
+                                    label: `Nama Lengkap & Gelar (${role}):`,
+                                    placeholder: 'Contoh: Bpk. Erick Thohir',
+                                    confirmLabel: 'Simpan Tamu VIP',
+                                    onConfirm: (name) => {
+                                      const next = [...eccVipProtocols, { role: role + ':', name }];
+                                      setEccVipProtocols(next);
+                                      persistEventMetadata({ vipProtocols: next });
+                                      toast.success('Tamu VIP ditambahkan.');
+                                    },
+                                  });
+                                },
+                              });
                             }}
                           >
                             + Tambah
@@ -4363,22 +4901,46 @@ export default function Dashboard({
 
                   {/* Row 3: Wardrobe Assigned to Event */}
                   <div className="ecc-card">
-                    <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
-                      <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>Wardrobe Assigned to Event</div>
-                      <button className="btn btn-secondary btn-sm" onClick={() => setActiveSection('wardrobe')}>
-                        Pilih Gaun dari Koleksi
+                    <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
+                      <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF' }}>Wardrobe Assigned to Event</div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ borderColor: 'var(--adm-gold)', color: 'var(--adm-gold)' }}
+                        onClick={() => {
+                          setWardrobePickerSearch('');
+                          setShowWardrobePickerModal(true);
+                        }}
+                      >
+                        👗 Pilih Gaun dari Koleksi
                       </button>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.75rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
-                      <div style={{ width: '42px', height: '42px', borderRadius: '8px', background: '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
-                        👔
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.9rem' }}>Royal Gold Velvet Tuxedo</div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>Kategori: Formal Black Tie • Status: Siap Pakai</div>
-                      </div>
-                      <span className="badge badge-locked" style={{ marginLeft: 'auto' }}>Assigned</span>
-                    </div>
+                    {(() => {
+                      const assignedId = (activeEvent as any)?.metadata?.wardrobe_id;
+                      const assignedItem = wardrobeList.find((w) => String(w.db_id || w.id) === String(assignedId));
+                      const displayTitle = assignedItem?.name || (activeEvent as any)?.metadata?.wardrobe_name || 'Belum ada busana dipilih';
+                      const displayCat = assignedItem?.colorName || (activeEvent as any)?.metadata?.wardrobe_category || 'Klik "Pilih Gaun dari Koleksi" untuk memilih';
+                      const displayStatus = assignedItem?.status || (assignedItem ? 'Siap Pakai' : '');
+                      const displayColor = assignedItem?.colorHex || '#D4AF37';
+                      return (
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem', padding: '0.75rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
+                          {assignedItem?.image ? (
+                            <img src={assignedItem.image} alt={displayTitle} style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover' }} />
+                          ) : (
+                            <div style={{ width: '44px', height: '44px', borderRadius: '8px', background: displayColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>
+                              👔
+                            </div>
+                          )}
+                          <div style={{ flex: 1, minWidth: '160px' }}>
+                            <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.9rem' }}>{displayTitle}</div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)' }}>
+                              {displayCat}{displayStatus ? ` • Status: ${displayStatus}` : ''}
+                            </div>
+                          </div>
+                          {assignedItem && <span className="badge badge-locked">Assigned</span>}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -4461,24 +5023,31 @@ export default function Dashboard({
                         </select>
                       </div>
 
-                      <div className="qris-box" style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--border-accent)', padding: '1.25rem', borderRadius: '10px' }}>
+                      <div className="qris-box flex flex-col sm:flex-row gap-4 items-start sm:items-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--border-accent)', padding: '1rem', borderRadius: '10px', boxSizing: 'border-box' }}>
                         <img 
                           src={qrisUrl || '/uploads/qris/qris_static_official.png'} 
                           alt="QRIS Statis" 
                           className="qris-img" 
                           onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/uploads/qris/qris_static_official.png'; }}
-                          style={{ width: '105px', height: '105px', objectFit: 'contain', background: '#FFF', padding: '6px', borderRadius: '8px' }}
+                          style={{ width: '96px', height: '96px', flexShrink: 0, objectFit: 'contain', background: '#FFF', padding: '6px', borderRadius: '8px' }}
                         />
-                        <div>
+                        <div style={{ minWidth: 0, width: '100%' }}>
                           <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFF', marginBottom: '0.25rem' }}>Kode QRIS Bisnis (Statis)</div>
                           <p style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', lineHeight: 1.5, margin: 0 }}>
                             Klien dapat memindai kode QRIS resmi bisnis Anda via BCA, Mandiri, BRI, GoPay, OVO, atau ShopeePay.
                           </p>
                           <button 
                             type="button" 
-                            className="btn btn-outline-gold btn-sm" 
-                            style={{ marginTop: '0.75rem', borderColor: 'var(--adm-gold)', color: 'var(--adm-gold)', fontWeight: 700 }}
-                            onClick={() => onOpenInvoice(activeEvent?.id || selectedEventId)}
+                            className="btn btn-outline-gold btn-sm w-full sm:w-auto" 
+                            style={{ marginTop: '0.75rem', borderColor: 'var(--adm-gold)', color: 'var(--adm-gold)', fontWeight: 700, justifyContent: 'center' }}
+                            onClick={() => {
+                              const invTarget = financialData?.invoice?.id || activeEvent?.id || selectedEventId;
+                              if (invTarget) {
+                                window.open(`/invoices/${invTarget}/print`, '_blank', 'noopener,noreferrer');
+                              } else {
+                                onOpenInvoice(selectedEventId);
+                              }
+                            }}
                           >
                             Pratinjau Invoice Resmi
                           </button>
@@ -4739,17 +5308,15 @@ export default function Dashboard({
                       {rundownList.map((seg, idx) => (
                         <div 
                           key={seg.id || idx}
+                          className="flex flex-col md:flex-row md:justify-between md:items-start gap-3"
                           style={{
-                            padding: '1rem 1.25rem',
+                            padding: '1rem',
                             borderBottom: '1px solid rgba(255,255,255,0.05)',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'flex-start',
-                            gap: '1rem',
-                            background: seg.isDone ? 'rgba(16, 185, 129, 0.04)' : 'transparent'
+                            background: seg.isDone ? 'rgba(16, 185, 129, 0.04)' : 'transparent',
+                            boxSizing: 'border-box',
                           }}
                         >
-                          <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', flex: 1 }}>
+                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', flex: 1, minWidth: 0, width: '100%' }}>
                             <button 
                               onClick={() => {
                                 const updated = rundownList.map((s, i) => i === idx ? { ...s, isDone: !s.isDone } : s);
@@ -4801,7 +5368,7 @@ export default function Dashboard({
                             </div>
                           </div>
 
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                          <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto justify-end pt-2 md:pt-0 border-t border-white/5 md:border-t-0" style={{ flexShrink: 0 }}>
                             <button 
                               className="btn btn-secondary btn-sm"
                               onClick={() => handleMoveRundownSegment(idx, -1)}
@@ -4882,19 +5449,23 @@ export default function Dashboard({
                       style={{
                         background: musicSubTab === 'soundboard' ? 'linear-gradient(135deg, var(--adm-gold), #FDE047)' : 'transparent',
                         color: musicSubTab === 'soundboard' ? '#1E293B' : 'var(--adm-text-secondary)',
-                        padding: '0.6rem 1.25rem',
+                        padding: '0.6rem 0.9rem',
                         borderRadius: '10px',
                         fontWeight: 700,
-                        fontSize: '0.85rem',
+                        fontSize: '0.82rem',
                         border: 'none',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '0.5rem'
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '0.4rem',
+                        width: '100%',
+                        textAlign: 'left',
                       }}
                     >
-                      <span>🔊 Soundboard & SFX yang Dibawa</span>
-                      <span className="badge" style={{ background: musicSubTab === 'soundboard' ? 'rgba(0,0,0,0.2)' : 'rgba(212,175,55,0.2)', color: musicSubTab === 'soundboard' ? '#000' : 'var(--adm-gold)', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: '9999px' }}>
+                      <span>🔊 Soundboard & SFX</span>
+                      <span className="badge" style={{ background: musicSubTab === 'soundboard' ? 'rgba(0,0,0,0.2)' : 'rgba(212,175,55,0.2)', color: musicSubTab === 'soundboard' ? '#000' : 'var(--adm-gold)', fontSize: '0.7rem', padding: '0.15rem 0.45rem', borderRadius: '9999px', flexShrink: 0 }}>
                         {soundboardList.length} Sound
                       </span>
                     </button>
@@ -5072,7 +5643,39 @@ export default function Dashboard({
                         <div style={{ padding: '1rem', borderBottom: '1px solid var(--adm-border)', fontWeight: 800 }}>
                           🎵 Master Cue Sheet Musik Acara Terpilih
                         </div>
-                        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                        {/* Mobile Card View */}
+                        <div className="md:hidden space-y-2.5 p-3">
+                          {rundownList
+                            .filter(m => {
+                              if (musicSearchQuery) {
+                                const q = musicSearchQuery.toLowerCase();
+                                return (m.title.toLowerCase().includes(q) || (m.cue_music || m.music || '').toLowerCase().includes(q) || (m.cue_instruction || '').toLowerCase().includes(q));
+                              }
+                              return true;
+                            })
+                            .map((m, i) => (
+                              <div key={`mob-cue-${i}`} style={{ padding: '0.8rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                                  <span className="badge" style={{ background: 'rgba(212,175,55,0.1)', color: 'var(--adm-gold)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: '8px', whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.35, flex: 1 }}>
+                                    {m.title}
+                                  </span>
+                                  <button
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => {
+                                      playChime();
+                                      toast.info(`Memutar cue: ${m.cue_music || m.music}`);
+                                    }}
+                                    style={{ fontWeight: 700, fontSize: '0.75rem', flexShrink: 0 }}
+                                  >
+                                    ▶ Test Cue
+                                  </button>
+                                </div>
+                                <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.88rem' }}>🎵 {m.cue_music || m.music || 'A Thousand Years'}</div>
+                                <div style={{ fontSize: '0.76rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>{m.cue_instruction || 'Fade in saat MC dipanggil'}</div>
+                              </div>
+                            ))}
+                        </div>
+                        <div className="hidden md:block" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
                         <table style={{ width: '100%', minWidth: '600px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                           <thead style={{ background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                             <tr>
@@ -5271,7 +5874,46 @@ export default function Dashboard({
                             Atur urutan, shortcut keyboard, volume, dan status bawa
                           </span>
                         </div>
-                        <div style={{ overflowX: 'auto' }}>
+                        {/* Mobile Card View (Soundboard) */}
+                        <div className="md:hidden space-y-2.5 p-3">
+                          {soundboardList.map((item, idx) => (
+                            <div key={`mob-sb-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                                <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>
+                                  <span style={{ marginRight: '0.4rem' }}>{item.icon || '🎵'}</span>{item.name}
+                                </div>
+                                <kbd style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.15)', padding: '0.15rem 0.5rem', borderRadius: '4px', color: '#38BDF8', fontWeight: 800, fontSize: '0.75rem' }}>
+                                  {item.key || item.shortcut || (idx + 1)}
+                                </kbd>
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', marginBottom: '0.6rem' }}>
+                                {item.cat || item.category || 'Efek Panggung'} • {item.enabled ? '👀 Dibawa ke Stage' : 'Disembunyikan'}
+                              </div>
+                              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                <button className="btn btn-secondary btn-sm" onClick={() => playSoundItem(item)} style={{ color: '#60A5FA', borderColor: 'rgba(96,165,250,0.3)', flex: 1 }}>
+                                  ▶️ Putar
+                                </button>
+                                <button className="btn btn-secondary btn-sm" onClick={() => handleToggleSoundboardEnabled(idx)} style={{ color: item.enabled ? '#F59E0B' : '#34D399' }}>
+                                  {item.enabled ? 'Sembunyikan' : 'Bawa'}
+                                </button>
+                                <button
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => {
+                                    setEditingSoundboardIndex(idx);
+                                    setSoundboardFormData({ ...item });
+                                    setIsAddSoundboardModalOpen(true);
+                                  }}
+                                >
+                                  ✏️
+                                </button>
+                                <button className="btn btn-secondary btn-sm" style={{ color: '#F87171' }} onClick={() => handleDeleteSoundboard(idx)}>
+                                  🗑️
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="hidden md:block" style={{ overflowX: 'auto' }}>
                           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                             <thead style={{ background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                               <tr>
@@ -5503,9 +6145,37 @@ export default function Dashboard({
                       </div>
                     </div>
 
+                    {/* Mobile Card View (Vendor Cue Rundown) */}
+                    <div className="md:hidden space-y-2.5">
+                      {rundownList.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--adm-text-muted)', fontSize: '0.85rem' }}>
+                          Belum ada segmen rundown untuk acara ini.
+                        </div>
+                      ) : (
+                        rundownList.map((item, idx) => (
+                          <div key={`mob-vnd-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-surface)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                              <span className="badge" style={{ background: 'rgba(212,175,55,0.12)', color: 'var(--adm-gold)' }}>
+                                #{idx + 1} • {item.start_time || item.time?.split(' - ')[0] || '18:30'} - {item.end_time || item.time?.split(' - ')[1] || '19:00'}
+                              </span>
+                              <span style={{ fontSize: '0.73rem', color: 'var(--adm-text-muted)' }}>PIC: {item.pic || 'MC'}</span>
+                            </div>
+                            <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.92rem', marginBottom: '0.25rem' }}>{item.title || 'Segmen'}</div>
+                            <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', lineHeight: 1.45, marginBottom: '0.5rem' }}>
+                              {item.prompter || item.script || 'Naskah prompter siap.'}
+                            </div>
+                            <div style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.76rem', color: '#38BDF8' }}>
+                              <div>🎵 {item.cue_music || item.music || 'A Thousand Years'}</div>
+                              <div style={{ color: 'rgba(255,255,255,0.75)', marginTop: '0.15rem' }}>📝 {item.cue_instruction || 'Putar'}</div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
                     {/* Scrollable Cue Matrix Table */}
                     <div 
-                      className="vendor-collab-scroll-container"
+                      className="vendor-collab-scroll-container hidden md:block"
                       style={{
                         overflowX: 'auto',
                         overflowY: 'auto',
@@ -5620,25 +6290,25 @@ export default function Dashboard({
                             <div style={{ fontSize: '0.82rem', color: 'var(--adm-text-secondary)' }}>
                               Menampilkan baris {totalItems > 0 ? startIndex + 1 : 0} - {endIndex} dari total {totalItems} data | Halaman {vendorCurrentPage} dari {totalPages}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap', width: '100%' }}>
                               <button 
                                 type="button" 
                                 className="btn btn-secondary btn-sm" 
                                 disabled={vendorCurrentPage <= 1}
                                 onClick={() => setVendorCurrentPage(prev => Math.max(1, prev - 1))}
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
                               >
                                 ◀ Sebelumnya
                               </button>
-                              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--adm-gold)', padding: '0 0.5rem' }}>
-                                Halaman {vendorCurrentPage} / {totalPages}
+                              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--adm-gold)', padding: '0 0.35rem' }}>
+                                Hal {vendorCurrentPage} / {totalPages}
                               </span>
                               <button 
                                 type="button" 
                                 className="btn btn-secondary btn-sm" 
                                 disabled={vendorCurrentPage >= totalPages}
                                 onClick={() => setVendorCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, padding: '0.35rem 0.65rem', fontSize: '0.78rem' }}
                               >
                                 Berikutnya ▶
                               </button>
@@ -5730,8 +6400,28 @@ export default function Dashboard({
                   <button
                     className="btn btn-primary btn-sm"
                     style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap' }}
-                    onClick={() => setShowAddCustomerModal(true)}
-                    title="Tambah Pelanggan & Jadwal Baru"
+                    onClick={() => {
+                      setScheduleClientSearch('');
+                      setShowScheduleClientDropdown(false);
+                      setScheduleFormData({
+                        clientId: '',
+                        clientName: '',
+                        clientPhone: '',
+                        clientEmail: '',
+                        date: new Date().toISOString().substring(0, 10),
+                        packageIdx: cmsPackages.length > 0 ? '0' : '',
+                        startTime: '18:00',
+                        endTime: '21:00',
+                        clientType: clientCategories[0]?.nama || 'Personal',
+                        eventCategory: eventCategories[0]?.nama || 'Wedding',
+                        eventName: '',
+                        location: '',
+                        notes: '',
+                        status: 'Tentative',
+                      });
+                      setShowAddScheduleModal(true);
+                    }}
+                    title="Tambah Jadwal Acara Baru"
                   >
                     + Tambah Jadwal Baru
                   </button>
@@ -6409,26 +7099,34 @@ export default function Dashboard({
                       return (
                         <div
                           key={`mob-cf-${t.id || idx}`}
+                          onClick={() => setSelectedCashflow(t)}
                           style={{
-                            padding: '0.8rem',
-                            borderRadius: '8px',
+                            padding: '0.85rem',
+                            borderRadius: '10px',
                             border: '1px solid var(--adm-border)',
-                            background: 'rgba(255,255,255,0.02)',
+                            background: 'rgba(255,255,255,0.025)',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             gap: '0.6rem',
+                            cursor: 'pointer',
                           }}
                         >
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.desc || '-'}</div>
-                            <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>{t.date || '-'} • {t.category || (isIn ? 'Kas Masuk' : 'Pengeluaran')}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700, color: '#FFF', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '190px' }}>{t.desc || '-'}</span>
+                              {t.proof && <span style={{ fontSize: '0.7rem', color: 'var(--adm-gold)' }}>📎 Bukti</span>}
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>
+                              {t.date || '-'} • {t.category || (isIn ? 'Kas Masuk' : 'Pengeluaran')}
+                              {(t.sourceType === 'ecc_income' || t.sourceType === 'ecc_expense') && ' • ECC'}
+                            </div>
                           </div>
                           <div style={{ textAlign: 'right', flexShrink: 0 }}>
                             <div style={{ fontWeight: 800, fontSize: '0.85rem', color: isIn ? '#34D399' : '#F87171' }}>
                               {isIn ? '+' : '-'}{formatRupiah(t.amount)}
                             </div>
-                            <div style={{ fontSize: '0.68rem', color: 'var(--adm-text-muted)' }}>{t.status || 'Berhasil'}</div>
+                            <div style={{ fontSize: '0.68rem', color: 'var(--adm-gold)' }}>Tap untuk Detail →</div>
                           </div>
                         </div>
                       );
@@ -6460,9 +7158,16 @@ export default function Dashboard({
                           const isIn = t.type === 'in';
                           const isSyncedEvent = typeof t.id === 'string' && t.id.startsWith('ev_');
                           return (
-                            <tr key={t.id || idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                            <tr
+                              key={t.id || idx}
+                              onClick={() => setSelectedCashflow(t)}
+                              style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}
+                            >
                               <td style={{ padding: '0.75rem' }}>{t.date || '-'}</td>
-                              <td style={{ padding: '0.75rem', fontWeight: 600 }}>{t.desc || '-'}</td>
+                              <td style={{ padding: '0.75rem', fontWeight: 600 }}>
+                                {t.desc || '-'}
+                                {t.proof && <span style={{ marginLeft: '0.45rem', fontSize: '0.75rem', color: 'var(--adm-gold)' }} title="Ada lampiran bukti">📎</span>}
+                              </td>
                               <td style={{ padding: '0.75rem' }}>
                                 <span className={`badge ${isIn ? 'badge-available' : 'badge-tier-pro'}`}>
                                   {t.category || (isIn ? 'Kas Masuk' : 'Pengeluaran')}
@@ -6531,7 +7236,65 @@ export default function Dashboard({
                 </div>
               ) : (
                 <div className="ecc-card" style={{ padding: 0, overflow: 'hidden' }}>
-                  <div style={{ overflowX: 'auto' }}>
+                  {/* Mobile Card View (Wardrobe) */}
+                  <div className="md:hidden space-y-2.5 p-3">
+                    {(wardrobeList.length > 0 ? wardrobeList : [
+                      { name: 'Royal Gold Velvet Tuxedo', colorHex: '#D4AF37', colorName: 'Formal', status: 'Siap Pakai', desc: 'tss (30 Sep 2026)', count: 3 },
+                      { name: 'Midnight Navy Peak Lapel Suit', colorHex: '#1E3A8A', colorName: 'Formal', status: 'Siap Pakai', desc: 'Gala Awarding (1 Oct 2026)', count: 5 },
+                    ]).map((w, idx) => (
+                      <div key={`mob-w-${idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '8px', background: w.colorHex || w.warna || '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', border: '1px solid rgba(255,255,255,0.2)' }}>
+                            👔
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.92rem' }}>{w.name || w.nama}</div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--adm-gold)' }}>{w.kategori || w.colorName || 'Formal'} • Dipakai {w.count || 1}x</div>
+                          </div>
+                          <span className={`badge ${w.status === 'Siap Pakai' ? 'badge-available' : 'badge-locked'}`} style={{ flexShrink: 0 }}>
+                            {w.status || 'Siap Pakai'}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', marginBottom: '0.6rem' }}>
+                          {w.desc || w.deskripsi || 'Koleksi busana resmi panggung.'}
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.45rem', justifyContent: 'flex-end' }}>
+                          {w.db_id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                style={{ color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.35)' }}
+                                onClick={() => {
+                                  setEditingWardrobeId(w.db_id);
+                                  setNewWardrobeName(w.name || w.nama || '');
+                                  setNewWardrobeColor(w.colorHex || w.warna || '#D4AF37');
+                                  setNewWardrobeCategory(w.kategori || w.colorName || 'Formal');
+                                  setNewWardrobeDesc(w.desc || w.deskripsi || '');
+                                  setNewWardrobeStatus(w.status || 'Siap Pakai');
+                                  setShowAddWardrobeModal(true);
+                                }}
+                              >
+                                ✏️ Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteWardrobe(w.db_id)}
+                                className="btn btn-secondary btn-sm"
+                                style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.3)' }}
+                              >
+                                🗑️ Hapus
+                              </button>
+                            </>
+                          ) : (
+                            <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>Bawaan</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="hidden md:block" style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
                       <thead style={{ background: 'rgba(0, 0, 0, 0.2)', borderBottom: '2px solid rgba(255, 255, 255, 0.1)' }}>
                         <tr>
@@ -6583,14 +7346,34 @@ export default function Dashboard({
                             </td>
                             <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>
                               {w.db_id ? (
-                                <button
-                                  onClick={() => handleDeleteWardrobe(w.db_id)}
-                                  className="btn btn-secondary btn-sm"
-                                  style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.3)', padding: '0.3rem 0.6rem' }}
-                                  title="Hapus busana"
-                                >
-                                  🗑️ Hapus
-                                </button>
+                                <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingWardrobeId(w.db_id);
+                                      setNewWardrobeName(w.name || w.nama || '');
+                                      setNewWardrobeColor(w.colorHex || w.warna || '#D4AF37');
+                                      setNewWardrobeCategory(w.kategori || w.colorName || 'Formal');
+                                      setNewWardrobeDesc(w.desc || w.deskripsi || '');
+                                      setNewWardrobeStatus(w.status || 'Siap Pakai');
+                                      setShowAddWardrobeModal(true);
+                                    }}
+                                    className="btn btn-secondary btn-sm"
+                                    style={{ color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.35)', padding: '0.3rem 0.6rem' }}
+                                    title="Edit busana"
+                                  >
+                                    ✏️ Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWardrobe(w.db_id)}
+                                    className="btn btn-secondary btn-sm"
+                                    style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.3)', padding: '0.3rem 0.6rem' }}
+                                    title="Hapus busana"
+                                  >
+                                    🗑️ Hapus
+                                  </button>
+                                </div>
                               ) : (
                                 <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>Bawaan</span>
                               )}
@@ -6778,7 +7561,57 @@ export default function Dashboard({
                   </div>
                 </div>
 
-                <div style={{ overflowX: 'auto' }}>
+                {/* Mobile Card View (Music Bank) */}
+                <div className="md:hidden space-y-2.5 p-3">
+                  {musicBankList
+                    .filter(m => (musicBankCategory === 'all' || m.cat === musicBankCategory) && (musicBankSearch === '' || m.title.toLowerCase().includes(musicBankSearch.toLowerCase()) || m.cue.toLowerCase().includes(musicBankSearch.toLowerCase())))
+                    .map((m, idx) => (
+                      <div key={`mob-mb-${idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                          <span className="badge">{m.catName}</span>
+                          <div style={{ display: 'flex', gap: '0.35rem' }}>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => {
+                                playChime();
+                                toast.info(`Memutar Web Audio preview: ${m.title}`);
+                              }}
+                            >
+                              ▶ Putar
+                            </button>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                              onClick={() => {
+                                openThemedConfirm({
+                                  title: 'Hapus Lagu dari Bank Musik',
+                                  message: `Hapus "${m.title}" dari Bank Musik?`,
+                                  confirmLabel: 'Hapus',
+                                  danger: true,
+                                  onConfirm: async () => {
+                                    const next = musicBankList.filter((item) => item !== m);
+                                    try {
+                                      await cmsJsonRequest('/api/cms/music-bank', 'POST', { data: next });
+                                      setMusicBankList(next);
+                                      toast.success('Lagu dihapus dari Bank Musik.');
+                                    } catch (err: any) {
+                                      toast.error(err.message || 'Gagal menghapus lagu.');
+                                    }
+                                  },
+                                });
+                              }}
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </div>
+                        <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>{m.title}</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>{m.cue}</div>
+                      </div>
+                    ))}
+                </div>
+
+                <div className="hidden md:block" style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
                     <thead style={{ background: 'rgba(0, 0, 0, 0.2)', borderBottom: '2px solid rgba(255, 255, 255, 0.1)' }}>
                       <tr>
@@ -6811,16 +7644,23 @@ export default function Dashboard({
                                 <button
                                   className="btn btn-secondary btn-sm"
                                   style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
-                                  onClick={async () => {
-                                    if (!confirm(`Hapus "${m.title}" dari Bank Musik?`)) return;
-                                    const next = musicBankList.filter((item) => item !== m);
-                                    try {
-                                      await cmsJsonRequest('/api/cms/music-bank', 'POST', { data: next });
-                                      setMusicBankList(next);
-                                      toast.success('Lagu dihapus dari Bank Musik.');
-                                    } catch (err: any) {
-                                      toast.error(err.message || 'Gagal menghapus lagu.');
-                                    }
+                                  onClick={() => {
+                                    openThemedConfirm({
+                                      title: 'Hapus Lagu dari Bank Musik',
+                                      message: `Hapus "${m.title}" dari Bank Musik?`,
+                                      confirmLabel: 'Hapus',
+                                      danger: true,
+                                      onConfirm: async () => {
+                                        const next = musicBankList.filter((item) => item !== m);
+                                        try {
+                                          await cmsJsonRequest('/api/cms/music-bank', 'POST', { data: next });
+                                          setMusicBankList(next);
+                                          toast.success('Lagu dihapus dari Bank Musik.');
+                                        } catch (err: any) {
+                                          toast.error(err.message || 'Gagal menghapus lagu.');
+                                        }
+                                      },
+                                    });
                                   }}
                                 >
                                   🗑️
@@ -6831,6 +7671,78 @@ export default function Dashboard({
                         ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+
+              {/* Master Instant Soundbar CRUD Section */}
+              <div className="ecc-card" style={{ marginTop: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
+                      🎛️ Kelola Instant Soundbar (Efek Suara Panggung)
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
+                      Tambah, edit, hapus, atau upload audio MP3/WAV untuk soundbar panggung yang tersimpan permanen di server.
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => openThemedConfirm({
+                        title: 'Reset Preset Soundbar',
+                        message: 'Kembalikan daftar soundbar ke 6 preset default?',
+                        confirmLabel: 'Reset Default',
+                        danger: true,
+                        onConfirm: resetSoundboardToDefault,
+                      })}
+                    >
+                      ↺ Reset Default
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        setEditingSoundboardIndex(null);
+                        setSoundboardFormData({ name: '', icon: '🎺', key: String(soundboardList.length + 1), cat: 'Intro & Pemenang', preset_type: 'fanfare', audio_url: '', color: '#D4AF37', vol: 80, enabled: true });
+                        setIsAddSoundboardModalOpen(true);
+                      }}
+                    >
+                      + Tambah Soundbar
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '0.75rem' }}>
+                  {soundboardList.map((item, idx) => (
+                    <div key={`mb-sb-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                        <strong style={{ color: '#FFF', fontSize: '0.9rem' }}>{item.icon || '🎵'} {item.name}</strong>
+                        <kbd style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.15)', padding: '0.15rem 0.45rem', borderRadius: '4px', color: '#38BDF8', fontSize: '0.75rem' }}>
+                          {item.key || item.shortcut || (idx + 1)}
+                        </kbd>
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', marginBottom: '0.6rem' }}>
+                        {item.cat || item.category} • {item.audio_url ? 'Custom Audio' : 'Web Audio Synth'}
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <button type="button" className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => playSoundItem(item)}>▶ Putar</button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          style={{ color: 'var(--adm-gold)' }}
+                          onClick={() => {
+                            setEditingSoundboardIndex(idx);
+                            setSoundboardFormData({ ...item });
+                            setIsAddSoundboardModalOpen(true);
+                          }}
+                        >
+                          ✏️
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-sm" style={{ color: '#F87171' }} onClick={() => handleDeleteSoundboard(idx)}>🗑️</button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -7007,21 +7919,13 @@ export default function Dashboard({
 
                       <div className="grid-2col" style={{ gap: '1.25rem' }}>
                         <div className="form-group">
-                          <label className="form-label">Foto Profil MC (URL / Upload)</label>
-                          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                          <label className="form-label">Foto Profil MC (Upload Foto)</label>
+                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
                             <img
                               id="cmsFotoPreview"
                               src={mcPhotoUrl || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80'}
                               alt="Preview"
-                              style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-subtle, rgba(255,255,255,0.1))' }}
-                            />
-                            <input
-                              type="text"
-                              className="form-input"
-                              id="cmsFotoUrl"
-                              value={mcPhotoUrl}
-                              onChange={(e) => setMcPhotoUrl(e.target.value)}
-                              style={{ flex: 1 }}
+                              style={{ width: '54px', height: '54px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--adm-gold)' }}
                             />
                             <input
                               type="file"
@@ -7035,6 +7939,7 @@ export default function Dashboard({
                                   reader.onload = (ev) => {
                                     if (typeof ev.target?.result === 'string') {
                                       setMcPhotoUrl(ev.target.result);
+                                      toast.success('Foto profil dimuat! Klik Simpan Biodata untuk menyimpan.');
                                     }
                                   };
                                   reader.readAsDataURL(file);
@@ -7778,39 +8683,9 @@ export default function Dashboard({
                       </label>
                     </div>
 
-                    {/* Tambah via URL */}
-                    <form
-                      onSubmit={handleAddGalleryByUrl}
-                      style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'flex-end', marginTop: '0.75rem', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.02)' }}
-                    >
-                      <div style={{ flex: '2 1 220px' }}>
-                        <label className="form-label" style={{ display: 'block', fontSize: '0.75rem', marginBottom: '0.2rem', color: 'var(--adm-text-secondary)' }}>Tambah via URL Gambar</label>
-                        <input
-                          type="url"
-                          className="form-input"
-                          placeholder="https://..."
-                          value={galleryUrlInput}
-                          onChange={(e) => setGalleryUrlInput(e.target.value)}
-                        />
-                      </div>
-                      <div style={{ flex: '1 1 180px' }}>
-                        <label className="form-label" style={{ display: 'block', fontSize: '0.75rem', marginBottom: '0.2rem', color: 'var(--adm-text-secondary)' }}>Caption Foto</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="Contoh: Gala Dinner Jakarta"
-                          value={galleryCaptionInput}
-                          onChange={(e) => setGalleryCaptionInput(e.target.value)}
-                        />
-                      </div>
-                      <button type="submit" className="btn btn-secondary btn-sm" disabled={isUploadingGallery}>
-                        + Tambah URL
-                      </button>
-                    </form>
-
                     {cmsGallery.length === 0 ? (
                       <div style={{ marginTop: '1rem', padding: '2rem', textAlign: 'center', color: 'var(--adm-text-secondary)', border: '1px dashed var(--adm-border)', borderRadius: '10px' }}>
-                        Belum ada foto portofolio di database. Upload foto baru atau tambahkan via URL di atas.
+                        Belum ada foto portofolio di database. Klik <strong>+ Upload Foto Baru</strong> di atas untuk mengunggah.
                       </div>
                     ) : (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
@@ -7907,8 +8782,30 @@ export default function Dashboard({
                 </div>
               </div>
 
-              {/* Web Settings Navigation Tabs (100% Parity 7 Sub-Tabs) */}
-              <div className="cms-nav-tabs" style={{ marginTop: '1.5rem' }}>
+              {/* Mobile Dropdown Selector (< md) untuk Pengaturan Web */}
+              <div className="md:hidden" style={{ marginTop: '1rem', marginBottom: '1.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--adm-gold)', marginBottom: '0.35rem', textTransform: 'uppercase' }}>
+                  📂 Pilih Menu Pengaturan Web
+                </label>
+                <select
+                  className="form-select"
+                  value={webSubTab}
+                  onChange={(e) => setWebSubTab(e.target.value as any)}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', fontWeight: 700, borderColor: 'var(--adm-gold)', background: 'var(--adm-bg-surface)', color: '#FFF', borderRadius: '10px' }}
+                >
+                  <option value="web-payment">💳 Pembayaran & QRIS</option>
+                  <option value="cms-categories">📅 Kategori Acara</option>
+                  <option value="cms-client-categories">👥 Kategori Klien</option>
+                  <option value="cms-wa-templates">💬 Template WA</option>
+                  <option value="cms-cashflow-categories">💰 Kategori Arus Kas</option>
+                  <option value="web-logo">🌐 Logo Web & Invoice</option>
+                  <option value="web-security">🔒 Keamanan Akun</option>
+                  <option value="web-audit">📜 Audit Trail (Riwayat CRUD & Login)</option>
+                </select>
+              </div>
+
+              {/* Web Settings Navigation Tabs (Desktop) */}
+              <div className="cms-nav-tabs hidden md:flex" style={{ marginTop: '1.5rem' }}>
                 <button
                   className={`cms-tab-btn ${webSubTab === 'web-payment' ? 'active' : ''}`}
                   onClick={() => setWebSubTab('web-payment')}
@@ -7950,6 +8847,12 @@ export default function Dashboard({
                   onClick={() => setWebSubTab('web-security')}
                 >
                   🔒 Keamanan Akun
+                </button>
+                <button
+                  className={`cms-tab-btn ${webSubTab === 'web-audit' ? 'active' : ''}`}
+                  onClick={() => setWebSubTab('web-audit')}
+                >
+                  📜 Audit Trail
                 </button>
               </div>
 
@@ -8271,14 +9174,14 @@ export default function Dashboard({
                 </div>
               )}
 
-              {/* TAB 4: TEMPLATE WHATSAPP (FULL CRUD) */}
+              {/* TAB 4: TEMPLATE WHATSAPP (FULL CRUD + PLACEHOLDER CHIPS) */}
               {webSubTab === 'cms-wa-templates' && (
                 <div className="cms-subpanel active" id="cms-wa-templates">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
                     <div>
                       <div className="ecc-card-title">Kelola Template WA</div>
                       <p style={{ color: 'var(--adm-text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                        Buat template pesan WhatsApp yang bisa digunakan langsung dari direktori pelanggan. Gunakan {"{name}"} untuk nama pelanggan dan {"{event}"} untuk nama acara.
+                        Klik chip variabel di bawah setiap template untuk menyisipkan data otomatis tanpa mengetik manual.
                       </p>
                     </div>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={addWaTemplate}>
@@ -8287,49 +9190,120 @@ export default function Dashboard({
                   </div>
                   <div className="ecc-card">
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '1.5rem' }}>
-                      {waTemplates.map((tpl, idx) => (
-                        <div key={idx} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem' }}>
-                          <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'center' }}>
-                            <input
-                              type="text"
+                      {waTemplates.map((tpl, idx) => {
+                        const waVars = [
+                          { code: '{name}', label: 'Nama Client' },
+                          { code: '{wa}', label: 'No. WA' },
+                          { code: '{email}', label: 'Email' },
+                          { code: '{client_category}', label: 'Kategori Klien' },
+                          { code: '{event}', label: 'Nama Acara' },
+                          { code: '{event_category}', label: 'Kategori Acara' },
+                          { code: '{date}', label: 'Tanggal' },
+                          { code: '{time}', label: 'Jam' },
+                          { code: '{location}', label: 'Lokasi/Venue' },
+                          { code: '{package}', label: 'Paket' },
+                          { code: '{total}', label: 'Total Kontrak' },
+                          { code: '{dp}', label: 'DP Dibayar' },
+                          { code: '{sisa}', label: 'Sisa Tagihan' },
+                          { code: '{payment_status}', label: 'Status Bayar' },
+                          { code: '{mc_name}', label: 'Nama MC' },
+                        ];
+                        const previewMsg = (tpl.message || '')
+                          .replace(/\{name\}/g, 'Bpk. Hendra')
+                          .replace(/\{wa\}/g, '081298765432')
+                          .replace(/\{email\}/g, 'hendra@mail.com')
+                          .replace(/\{client_category\}/g, 'VIP')
+                          .replace(/\{event\}/g, 'Gala Dinner 2026')
+                          .replace(/\{event_category\}/g, 'Corporate')
+                          .replace(/\{date\}/g, '2026-12-15')
+                          .replace(/\{time\}/g, '18:00 - 21:00 WIB')
+                          .replace(/\{location\}/g, 'Grand Ballroom')
+                          .replace(/\{package\}/g, 'Gold Luxury')
+                          .replace(/\{total\}/g, 'Rp 15.000.000')
+                          .replace(/\{dp\}/g, 'Rp 7.500.000')
+                          .replace(/\{sisa\}/g, 'Rp 7.500.000')
+                          .replace(/\{payment_status\}/g, 'DP DIBAYAR')
+                          .replace(/\{mc_name\}/g, mcName || 'MC Arkanza');
+
+                        return (
+                          <div key={idx} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem' }}>
+                            <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                              <input
+                                type="text"
+                                className="form-input"
+                                style={{ flex: 1, minWidth: '180px', fontWeight: 700 }}
+                                placeholder="Judul Template (misal: Konfirmasi Booking DP)"
+                                value={tpl.title}
+                                onChange={(e) => updateWaTemplate(idx, 'title', e.target.value)}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                onClick={() => removeWaTemplate(idx)}
+                                style={{
+                                  background: '#ffffff',
+                                  color: '#0f172a',
+                                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                                  borderRadius: '6px',
+                                  fontWeight: 600,
+                                  padding: '0.4rem 0.8rem',
+                                  fontSize: '0.8rem',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
+                                }}
+                              >
+                                Hapus
+                              </button>
+                            </div>
+
+                            {/* Clickable Placeholder Chips */}
+                            <div style={{ marginBottom: '0.6rem' }}>
+                              <div style={{ fontSize: '0.72rem', color: 'var(--adm-gold)', fontWeight: 700, marginBottom: '0.35rem' }}>
+                                Tap variabel untuk menyisipkan ke pesan:
+                              </div>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                                {waVars.map((v) => (
+                                  <button
+                                    key={v.code}
+                                    type="button"
+                                    onClick={() => updateWaTemplate(idx, 'message', `${tpl.message || ''}${tpl.message && !tpl.message.endsWith(' ') ? ' ' : ''}${v.code}`)}
+                                    style={{
+                                      padding: '0.2rem 0.5rem',
+                                      borderRadius: '6px',
+                                      fontSize: '0.72rem',
+                                      background: 'rgba(212,175,55,0.12)',
+                                      border: '1px solid rgba(212,175,55,0.35)',
+                                      color: '#FDE68A',
+                                      cursor: 'pointer',
+                                    }}
+                                    title={`Sisipkan ${v.label}`}
+                                  >
+                                    {v.code} <span style={{ opacity: 0.7 }}>({v.label})</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <textarea
                               className="form-input"
-                              style={{ flex: 1, fontWeight: 700 }}
-                              placeholder="Judul Template (misal: Konfirmasi Booking DP)"
-                              value={tpl.title}
-                              onChange={(e) => updateWaTemplate(idx, 'title', e.target.value)}
+                              rows={3}
+                              style={{ width: '100%', resize: 'vertical' }}
+                              placeholder="Isi pesan template... Contoh: Halo {name}, terima kasih telah memesan untuk acara {event} pada {date}..."
+                              value={tpl.message}
+                              onChange={(e) => updateWaTemplate(idx, 'message', e.target.value)}
                             />
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              onClick={() => removeWaTemplate(idx)}
-                              style={{
-                                background: '#ffffff',
-                                color: '#0f172a',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
-                                borderRadius: '6px',
-                                fontWeight: 600,
-                                padding: '0.4rem 0.8rem',
-                                fontSize: '0.8rem',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
-                              }}
-                            >
-                              Hapus
-                            </button>
+
+                            {tpl.message && (
+                              <div style={{ marginTop: '0.55rem', padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', fontSize: '0.76rem', color: '#A7F3D0' }}>
+                                <strong>Pratinjau:</strong> {previewMsg}
+                              </div>
+                            )}
                           </div>
-                          <textarea
-                            className="form-input"
-                            rows={3}
-                            style={{ width: '100%', resize: 'vertical' }}
-                            placeholder="Isi pesan template... Contoh: Halo {name}, terima kasih telah memesan untuk acara {event}..."
-                            value={tpl.message}
-                            onChange={(e) => updateWaTemplate(idx, 'message', e.target.value)}
-                          />
-                        </div>
-                      ))}
+                        );
+                      })}
                       {waTemplates.length === 0 && (
                         <div style={{ color: 'var(--adm-text-secondary)', textAlign: 'center', padding: '1rem', fontStyle: 'italic' }}>
                           Belum ada template pesan WhatsApp. Klik "+ Tambah Template" untuk menambahkan.
@@ -8527,31 +9501,18 @@ export default function Dashboard({
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem', marginTop: '1.5rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem', marginTop: '1.25rem' }}>
                       {/* 1. Logo Web & Invoice */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1.25rem' }}>
+                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--adm-gold)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span>🌐</span> Logo Brand / Web & Invoice
                         </div>
                         <p style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', margin: '0 0 1rem' }}>
                           Tampil di pojok kiri atas dashboard, favicon browser, invoice pelanggan, dan berkas SPK PDF.
                         </p>
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>
-                            Tautan (URL) atau Base64
-                          </label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="https://example.com/logo.png"
-                            value={webLogoUrl}
-                            onChange={(e) => setWebLogoUrl(e.target.value)}
-                            style={{ width: '100%' }}
-                          />
-                        </div>
                         <div style={{ marginBottom: '1rem' }}>
                           <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>
-                            Upload File (PNG / JPG / SVG)
+                            Upload File Logo (PNG / JPG / SVG)
                           </label>
                           <input
                             type="file"
@@ -8570,7 +9531,7 @@ export default function Dashboard({
                                 reader.readAsDataURL(file);
                               }
                             }}
-                            style={{ padding: '0.35rem 0.6rem', width: '100%' }}
+                            style={{ padding: '0.35rem 0.6rem', width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.1)', textAlign: 'center' }}>
@@ -8584,26 +9545,13 @@ export default function Dashboard({
                       </div>
 
                       {/* 2. Logo Installer PC (Desktop PWA) */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1.25rem' }}>
+                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#60A5FA', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span>💻</span> Logo Installer PC (Desktop PWA)
                         </div>
                         <p style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', margin: '0 0 1rem' }}>
                           Digunakan sebagai ikon aplikasi desktop saat diinstal via Chrome / Edge di Windows & Mac (512x512 px disarankan).
                         </p>
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>
-                            Tautan (URL) atau Base64
-                          </label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="/logo-512.png atau https://..."
-                            value={logoPcUrl}
-                            onChange={(e) => setLogoPcUrl(e.target.value)}
-                            style={{ width: '100%' }}
-                          />
-                        </div>
                         <div style={{ marginBottom: '1rem' }}>
                           <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>
                             Upload File Ikon PC
@@ -8625,7 +9573,7 @@ export default function Dashboard({
                                 reader.readAsDataURL(file);
                               }
                             }}
-                            style={{ padding: '0.35rem 0.6rem', width: '100%' }}
+                            style={{ padding: '0.35rem 0.6rem', width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.1)', textAlign: 'center' }}>
@@ -8639,26 +9587,13 @@ export default function Dashboard({
                       </div>
 
                       {/* 3. Logo Installer HP (Mobile PWA) */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1.25rem' }}>
+                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#34D399', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span>📱</span> Logo Installer HP (Mobile PWA & App Shortcut)
                         </div>
                         <p style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', margin: '0 0 1rem' }}>
                           Digunakan sebagai ikon aplikasi di home screen HP Android & iOS saat "Install App / Tambahkan ke Layar Utama".
                         </p>
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>
-                            Tautan (URL) atau Base64
-                          </label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="/logo-192.png atau https://..."
-                            value={logoHpUrl}
-                            onChange={(e) => setLogoHpUrl(e.target.value)}
-                            style={{ width: '100%' }}
-                          />
-                        </div>
                         <div style={{ marginBottom: '1rem' }}>
                           <label style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>
                             Upload File Ikon HP
@@ -8680,7 +9615,7 @@ export default function Dashboard({
                                 reader.readAsDataURL(file);
                               }
                             }}
-                            style={{ padding: '0.35rem 0.6rem', width: '100%' }}
+                            style={{ padding: '0.35rem 0.6rem', width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.1)', textAlign: 'center' }}>
@@ -8697,10 +9632,10 @@ export default function Dashboard({
                     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-primary w-full sm:w-auto"
                         onClick={handleSaveWebLogos}
                         disabled={isSavingSettings}
-                        style={{ fontWeight: 800, padding: '0.6rem 1.5rem' }}
+                        style={{ fontWeight: 800, padding: '0.65rem 1.25rem', justifyContent: 'center' }}
                       >
                         {isSavingSettings ? 'Menyimpan...' : '💾 Simpan Pengaturan Logo & PWA'}
                       </button>
@@ -8870,6 +9805,151 @@ export default function Dashboard({
                         </div>
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 8: AUDIT TRAIL (READ-ONLY LOG CRUD & LOGIN) */}
+              {webSubTab === 'web-audit' && (
+                <div className="cms-subpanel active" id="web-audit">
+                  <div className="ecc-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                      <div>
+                        <div className="ecc-card-title" style={{ margin: 0 }}>📜 Audit Trail & Riwayat Aktivitas</div>
+                        <p style={{ fontSize: '0.82rem', color: 'var(--adm-text-secondary)', margin: '0.25rem 0 0' }}>
+                          Catatan otomatis seluruh aktivitas Login/Logout dan perubahan CRUD data (Read-Only).
+                        </p>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadAuditLogs()}>
+                          🔄 Muat Ulang
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            const csv = 'data:text/csv;charset=utf-8,Waktu,User,Aksi,Modul,Deskripsi,IP\n' +
+                              auditLogs.map(l => `"${l.created_at}","${l.user_name}","${l.action}","${l.module}","${(l.description || '').replace(/"/g, '""')}","${l.ip_address || ''}"`).join('\n');
+                            const a = document.createElement('a');
+                            a.href = encodeURI(csv);
+                            a.download = 'audit_trail_mc_connect.csv';
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            toast.success('Audit Trail diexport ke CSV!');
+                          }}
+                        >
+                          📥 Export CSV
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" style={{ marginBottom: '1rem' }}>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="🔍 Cari deskripsi aktivitas..."
+                        value={auditSearch}
+                        onChange={(e) => {
+                          setAuditSearch(e.target.value);
+                          loadAuditLogs(auditModuleFilter, auditActionFilter, e.target.value);
+                        }}
+                      />
+                      <select
+                        className="form-select"
+                        value={auditModuleFilter}
+                        onChange={(e) => {
+                          setAuditModuleFilter(e.target.value);
+                          loadAuditLogs(e.target.value, auditActionFilter, auditSearch);
+                        }}
+                      >
+                        <option value="ALL">Semua Modul</option>
+                        <option value="Auth">Auth (Login / Logout)</option>
+                        <option value="Client">Client / Pelanggan</option>
+                        <option value="Event">Event / Kalender / ECC</option>
+                        <option value="CashFlow">Cash Flow</option>
+                        <option value="Wardrobe">Wardrobe</option>
+                        <option value="Soundboard">Soundboard</option>
+                        <option value="CMS">CMS Konten</option>
+                      </select>
+                      <select
+                        className="form-select"
+                        value={auditActionFilter}
+                        onChange={(e) => {
+                          setAuditActionFilter(e.target.value);
+                          loadAuditLogs(auditModuleFilter, e.target.value, auditSearch);
+                        }}
+                      >
+                        <option value="ALL">Semua Aksi</option>
+                        <option value="LOGIN">LOGIN</option>
+                        <option value="LOGOUT">LOGOUT</option>
+                        <option value="CREATE">CREATE</option>
+                        <option value="UPDATE">UPDATE</option>
+                        <option value="DELETE">DELETE</option>
+                      </select>
+                    </div>
+
+                    {auditLoading ? (
+                      <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--adm-text-muted)' }}>Memuat log aktivitas...</div>
+                    ) : auditLogs.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--adm-text-muted)' }}>Belum ada riwayat aktivitas tercatat.</div>
+                    ) : (
+                      <>
+                        {/* Mobile Card View */}
+                        <div className="md:hidden space-y-2.5">
+                          {auditLogs.map((l) => (
+                            <div key={`mob-aud-${l.id}`} style={{ padding: '0.8rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                                <span className="badge" style={{
+                                  background: l.action === 'DELETE' ? 'rgba(239,68,68,0.15)' : l.action === 'LOGIN' ? 'rgba(16,185,129,0.15)' : 'rgba(212,175,55,0.15)',
+                                  color: l.action === 'DELETE' ? '#F87171' : l.action === 'LOGIN' ? '#34D399' : 'var(--adm-gold)',
+                                }}>
+                                  {l.action} • {l.module}
+                                </span>
+                                <span style={{ fontSize: '0.7rem', color: 'var(--adm-text-muted)' }}>{l.created_at}</span>
+                              </div>
+                              <div style={{ fontSize: '0.82rem', color: '#F8FAFC', marginBottom: '0.25rem' }}>{l.description}</div>
+                              <div style={{ fontSize: '0.7rem', color: 'var(--adm-text-muted)' }}>{l.user_name} • IP: {l.ip_address || '-'}</div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Desktop Table View */}
+                        <div className="hidden md:block" style={{ overflowX: 'auto' }}>
+                          <table className="table-clean" style={{ width: '100%', fontSize: '0.84rem' }}>
+                            <thead>
+                              <tr>
+                                <th>Waktu</th>
+                                <th>User</th>
+                                <th>Aksi</th>
+                                <th>Modul</th>
+                                <th>Deskripsi</th>
+                                <th>IP Address</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {auditLogs.map((l) => (
+                                <tr key={l.id}>
+                                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.78rem', color: 'var(--adm-text-muted)' }}>{l.created_at}</td>
+                                  <td style={{ fontWeight: 700 }}>{l.user_name}</td>
+                                  <td>
+                                    <span className="badge" style={{
+                                      background: l.action === 'DELETE' ? 'rgba(239,68,68,0.15)' : l.action === 'LOGIN' ? 'rgba(16,185,129,0.15)' : 'rgba(212,175,55,0.15)',
+                                      color: l.action === 'DELETE' ? '#F87171' : l.action === 'LOGIN' ? '#34D399' : 'var(--adm-gold)',
+                                    }}>
+                                      {l.action}
+                                    </span>
+                                  </td>
+                                  <td>{l.module}</td>
+                                  <td>{l.description}</td>
+                                  <td style={{ fontSize: '0.78rem', color: 'var(--adm-text-muted)' }}>{l.ip_address || '-'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -9045,10 +10125,28 @@ export default function Dashboard({
 
                   <div className="ecc-card">
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--adm-gold)', marginBottom: '0.75rem' }}>
-                      🎵 Web Audio Synthesizer DSP
+                      🎵 Web Audio Synthesizer & Instant Soundbar
                     </h3>
                     <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', lineHeight: 1.6 }}>
-                      Sistem audio bebas royalti yang menghasilkan nada musik ambient dan efek suara panggung (fanfare, drumroll, buzzer, applause) secara matematis murni menggunakan Web Audio API tanpa perlu file audio berat.
+                      Sistem audio bebas royalti yang menghasilkan efek suara panggung (fanfare, drumroll, buzzer, applause) secara matematis murni sekaligus mendukung upload file MP3/WAV/OGG yang tersimpan permanen di server.
+                    </p>
+                  </div>
+
+                  <div className="ecc-card">
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--adm-gold)', marginBottom: '0.75rem' }}>
+                      📱 Tampilan Card View Mobile & Panduan Kontekstual
+                    </h3>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', lineHeight: 1.6 }}>
+                      Seluruh tabel operasional otomatis berubah menjadi Kartu (Card View) saat dibuka di HP, dilengkapi tombol <strong>❓ Panduan</strong> di setiap halaman dan modal bertema gelap-emas yang konsisten.
+                    </p>
+                  </div>
+
+                  <div className="ecc-card">
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--adm-gold)', marginBottom: '0.75rem' }}>
+                      💰 Sinkronisasi ECC ↔ Cash Flow & Audit Trail
+                    </h3>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', lineHeight: 1.6 }}>
+                      Pemasukan DP/Pelunasan dan pengeluaran dari Event Command Center otomatis tercatat di Cash Flow lengkap dengan upload/preview bukti transaksi, sementara seluruh aktivitas Login & CRUD terekam di Audit Trail.
                     </p>
                   </div>
                 </div>
@@ -9137,46 +10235,65 @@ export default function Dashboard({
           MODAL: DETAIL KLIEN CRM
           ========================================================= */}
       {selectedCustomer && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid var(--adm-gold)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem' }}>
+          <div className="ecc-card" style={{ maxWidth: '540px', width: '100%', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF', minWidth: 0, wordBreak: 'break-word' }}>
                 👤 Profil Klien: {selectedCustomer.name}
               </div>
-              <button onClick={() => setSelectedCustomer(null)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setSelectedCustomer(null)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer', flexShrink: 0 }}>
                 ✕
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.85rem' }}>
-              <div><strong>Nomor WhatsApp:</strong> {selectedCustomer.phone}</div>
-              <div><strong>Email:</strong> {selectedCustomer.email}</div>
-              <div><strong>Kategori Klien:</strong> {selectedCustomer.clientCategory} ({selectedCustomer.category})</div>
-              <div><strong>Acara Terkait:</strong> {selectedCustomer.eventName} ({selectedCustomer.eventDate})</div>
-              <div><strong>Total Nilai Kontrak:</strong> {formatRupiah(selectedCustomer.contractValue)}</div>
-              <div><strong>Status Pembayaran:</strong> {selectedCustomer.paymentStatus}</div>
-              <div><strong>Status Kalender:</strong> {selectedCustomer.calendarStatus}</div>
-              <div><strong>Catatan Khusus:</strong> {selectedCustomer.notes}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '0.65rem', fontSize: '0.84rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '10px', padding: '0.85rem' }}>
+              <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Nomor WhatsApp</span><strong>{selectedCustomer.phone || '-'}</strong></div>
+              <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Email</span><strong style={{ wordBreak: 'break-all' }}>{selectedCustomer.email || '-'}</strong></div>
+              <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Kategori Klien & Acara</span><strong>{selectedCustomer.clientCategory || 'REGULAR'} ({selectedCustomer.category || '-'})</strong></div>
+              <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Acara Terkait</span><strong>{selectedCustomer.eventName || '-'} ({selectedCustomer.eventDate || selectedCustomer.date || '-'})</strong></div>
+              <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Total Nilai Kontrak</span><strong style={{ color: 'var(--adm-gold)' }}>{formatRupiah(selectedCustomer.contractValue)}</strong></div>
+              <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Status Pembayaran & Kalender</span><strong>{selectedCustomer.paymentStatus} • {selectedCustomer.calendarStatus}</strong></div>
+              <div style={{ gridColumn: '1 / -1' }}><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Catatan Khusus</span><span>{selectedCustomer.notes || '-'}</span></div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" style={{ marginTop: '1.25rem' }}>
               <a 
-                href={`https://wa.me/${selectedCustomer.phone.replace(/[^0-9]/g, '')}`} 
+                href={`https://wa.me/${(selectedCustomer.phone || '').replace(/[^0-9]/g, '')}`} 
                 target="_blank" 
                 rel="noreferrer" 
                 className="btn btn-secondary btn-sm"
+                style={{ width: '100%', justifyContent: 'center' }}
               >
-                Chat WhatsApp Klien ↗
+                💬 Chat WhatsApp Klien ↗
               </a>
               <button 
                 className="btn btn-primary btn-sm"
+                style={{ width: '100%', justifyContent: 'center' }}
                 onClick={() => {
                   onSelectEvent(selectedCustomer.eventId);
                   setSelectedCustomer(null);
                   setActiveSection('command-center');
                 }}
               >
-                Buka di Command Center
+                🎛️ Buka di Command Center
+              </button>
+              <button
+                className="btn btn-secondary btn-sm"
+                style={{ width: '100%', justifyContent: 'center', color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.4)' }}
+                onClick={() => {
+                  const target = selectedCustomer;
+                  setSelectedCustomer(null);
+                  setEditingCustomer(target);
+                }}
+              >
+                ✏️ Edit Profil Klien
+              </button>
+              <button
+                className="btn btn-secondary btn-sm"
+                style={{ width: '100%', justifyContent: 'center', color: '#F87171', borderColor: 'rgba(248,113,113,0.4)' }}
+                onClick={() => handleDeleteCustomer(selectedCustomer)}
+              >
+                🗑️ Hapus Klien
               </button>
             </div>
           </div>
@@ -9186,62 +10303,106 @@ export default function Dashboard({
       {/* =========================================================
           MODAL: TAMBAH PELANGGAN BARU
           ========================================================= */}
-      {showAddCustomerModal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="ecc-card" style={{ maxWidth: '520px', width: '100%' }}>
+      {(showAddCustomerModal || editingCustomer) && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1080, background: 'rgba(0,0,0,0.84)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '1.25rem 0.75rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', margin: 'auto 0', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
-                + Tambah Pelanggan Baru ke Direktori CRM
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF' }}>
+                {editingCustomer ? `✏️ Edit Data Klien: ${editingCustomer.name}` : '+ Tambah Pelanggan Baru ke Direktori CRM'}
               </div>
-              <button onClick={() => setShowAddCustomerModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => { setShowAddCustomerModal(false); setEditingCustomer(null); }} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
 
             <form
+              key={editingCustomer ? `edit-cust-${editingCustomer.id}` : 'add-cust'}
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (isSavingCustomer) return;
                 const formEl = e.currentTarget;
-                const newName = (formEl.elements.namedItem('custName') as HTMLInputElement).value;
-                const newWa = (formEl.elements.namedItem('custWa') as HTMLInputElement).value;
-                const newEvent = (formEl.elements.namedItem('custEvent') as HTMLInputElement).value;
-                const newDate = (formEl.elements.namedItem('custDate') as HTMLInputElement).value;
-                const newPrice = parseFloat((formEl.elements.namedItem('custPrice') as HTMLInputElement).value) || 15000000;
+                const val = (name: string) => (formEl.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)?.value || '';
+                const newName = val('custName').trim();
+                const newWa = val('custWa').trim();
+                const newEmail = val('custEmail').trim();
+                const newEvent = val('custEvent').trim() || 'Acara Baru';
+                const newDate = val('custDate') || new Date().toISOString().substring(0, 10);
+                const newPrice = parseFloat(val('custPrice')) || 15000000;
+                const newCat = val('custCategory') || (eventCategories[0]?.name || 'Corporate');
+                const newClientCat = val('custClientCategory') || (clientCategories[0]?.name || 'REGULAR');
+                const newNotes = val('custNotes').trim();
 
+                setIsSavingCustomer(true);
                 try {
-                  const res = await cmsJsonRequest('/api/cms/events', 'POST', {
-                    nama_pic: newName,
-                    no_wa: newWa,
-                    nama_acara: newEvent,
-                    tanggal_acara: newDate,
-                    nilai_kontrak: newPrice,
-                    lokasi: 'Venue TBD',
-                    status: 'Tentative',
-                    tipe_acara: 'Corporate',
-                    status_pembayaran: 'Belum Bayar',
-                  });
-                  const created = res.data || {};
-                  const newEventObj: EventItem = {
-                    id: created.id || Date.now(),
-                    title: created.nama_acara || newEvent,
-                    nama_acara: created.nama_acara || newEvent,
-                    date: created.tanggal_acara || newDate,
-                    time: '18:00 - 21:00 WIB',
-                    venue: created.lokasi || 'Venue TBD',
-                    lokasi: created.lokasi || 'Venue TBD',
-                    pic: `${newName} (${newWa})`,
-                    price: formatRupiah(newPrice),
-                    rawPrice: newPrice,
-                    status: 'Tentative',
-                    paymentStatus: 'MENUNGGU DP',
-                    category: 'Corporate',
-                    clientCategory: 'REGULAR',
-                  };
-                  setEvents(prev => [newEventObj, ...prev]);
+                  if (editingCustomer) {
+                    await cmsJsonRequest('/api/cms/customers', 'POST', {
+                      id: editingCustomer.id,
+                      name: newName,
+                      wa: newWa,
+                      email: newEmail,
+                      category: newCat,
+                      client_category: newClientCat,
+                      event: newEvent,
+                      date: newDate,
+                      price: newPrice,
+                      notes: newNotes,
+                    });
+                    setEvents((prev) => prev.map((ev) => (ev.customerId === editingCustomer.id || ev.id === editingCustomer.eventId ? { ...ev, pic: newName, phone: newWa, email: newEmail, category: newCat, clientCategory: newClientCat, title: newEvent, nama_acara: newEvent, date: newDate, rawPrice: newPrice, notes: newNotes } : ev)));
+                    toast.success(`Data klien ${newName} berhasil diperbarui!`);
+                  } else {
+                    const res = await cmsJsonRequest('/api/cms/events', 'POST', {
+                      nama_pic: newName,
+                      no_wa: newWa,
+                      email: newEmail,
+                      nama_acara: newEvent,
+                      tanggal_acara: newDate,
+                      nilai_kontrak: newPrice,
+                      lokasi: 'Venue TBD',
+                      status: 'Tentative',
+                      tipe_acara: newCat,
+                      status_pembayaran: 'Belum Bayar',
+                      catatan_khusus: newNotes,
+                    });
+                    const created = res.data || {};
+                    const newEventObj: EventItem = {
+                      id: created.id || Date.now(),
+                      customerId: created.client_id,
+                      title: created.nama_acara || newEvent,
+                      nama_acara: created.nama_acara || newEvent,
+                      date: created.tanggal_acara || newDate,
+                      time: '18:00 - 21:00 WIB',
+                      venue: created.lokasi || 'Venue TBD',
+                      lokasi: created.lokasi || 'Venue TBD',
+                      pic: newName,
+                      phone: newWa,
+                      email: newEmail,
+                      price: formatRupiah(newPrice),
+                      rawPrice: newPrice,
+                      status: 'Tentative',
+                      paymentStatus: 'MENUNGGU DP',
+                      category: newCat,
+                      clientCategory: newClientCat as any,
+                    };
+                    setEvents(prev => [newEventObj, ...prev]);
+                    if (showAddScheduleModal) {
+                      setScheduleClientSearch(newName);
+                      setShowScheduleClientDropdown(false);
+                      setScheduleFormData((prev) => ({
+                        ...prev,
+                        clientName: newName,
+                        clientPhone: newWa,
+                        clientEmail: newEmail,
+                        clientType: newClientCat,
+                      }));
+                    }
+                    toast.success(`Klien baru ${newName} berhasil disimpan ke database!`);
+                  }
                   setShowAddCustomerModal(false);
-                  toast.success(`Klien baru ${newName} berhasil disimpan ke database!`);
+                  setEditingCustomer(null);
                 } catch (err: any) {
-                  toast.error(err.message || 'Gagal menyimpan klien baru ke server.');
+                  toast.error(err.message || 'Gagal menyimpan data klien ke server.');
+                } finally {
+                  setIsSavingCustomer(false);
                 }
               }}
               className="space-y-3"
@@ -9249,28 +10410,60 @@ export default function Dashboard({
             >
               <div>
                 <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nama Klien:</label>
-                <input required name="custName" type="text" placeholder="e.g. Bpk. Hendra Gunawan" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                <input required name="custName" type="text" defaultValue={editingCustomer?.name || ''} placeholder="e.g. Bpk. Hendra Gunawan" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
               </div>
-              <div>
-                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nomor WhatsApp:</label>
-                <input required name="custWa" type="text" placeholder="e.g. 081298765432" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nomor WhatsApp:</label>
+                  <input required name="custWa" type="text" defaultValue={editingCustomer?.phone || ''} placeholder="e.g. 081298765432" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Email:</label>
+                  <input name="custEmail" type="email" defaultValue={editingCustomer?.email || ''} placeholder="e.g. klien@mail.com" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Kategori Acara:</label>
+                  <select name="custCategory" defaultValue={editingCustomer?.category || (eventCategories[0]?.name || 'Corporate')} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}>
+                    {(eventCategories.length > 0 ? eventCategories : [{ name: 'Wedding' }, { name: 'Corporate' }, { name: 'Sweet 17' }, { name: 'Gala Dinner' }]).map((ec: any, idx) => (
+                      <option key={idx} value={ec.name || ec.nama}>{ec.name || ec.nama}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Kategori Klien:</label>
+                  <select name="custClientCategory" defaultValue={editingCustomer?.clientCategory || (clientCategories[0]?.name || 'REGULAR')} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}>
+                    {(clientCategories.length > 0 ? clientCategories : [{ name: 'REGULAR' }, { name: 'VIP' }, { name: 'CORPORATE' }]).map((cc: any, idx) => (
+                      <option key={idx} value={cc.name || cc.nama}>{cc.name || cc.nama}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div>
                 <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nama Acara / Project:</label>
-                <input required name="custEvent" type="text" placeholder="e.g. Annual Company Gala Dinner" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                <input required name="custEvent" type="text" defaultValue={editingCustomer?.eventName || ''} placeholder="e.g. Annual Company Gala Dinner" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Tanggal Acara:</label>
+                  <input required name="custDate" type="date" defaultValue={/^\d{4}-\d{2}-\d{2}$/.test(String(editingCustomer?.eventDate || '')) ? editingCustomer?.eventDate : new Date().toISOString().substring(0, 10)} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Estimasi Nilai Kontrak (Rp):</label>
+                  <input required name="custPrice" type="number" defaultValue={editingCustomer?.contractValue || 18000000} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                </div>
               </div>
               <div>
-                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Tanggal Acara:</label>
-                <input required name="custDate" type="date" defaultValue="2026-11-15" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Estimasi Nilai Kontrak (Rp):</label>
-                <input required name="custPrice" type="number" defaultValue={18000000} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Catatan Khusus:</label>
+                <input name="custNotes" type="text" defaultValue={editingCustomer?.notes || ''} placeholder="Catatan preferensi klien..." style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAddCustomerModal(false)}>Batal</button>
-                <button type="submit" className="btn btn-primary" style={{ fontWeight: 800 }}>+ Simpan Pelanggan</button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setShowAddCustomerModal(false); setEditingCustomer(null); }}>Batal</button>
+                <button type="submit" disabled={isSavingCustomer} className="btn btn-primary" style={{ fontWeight: 800 }}>
+                  {isSavingCustomer ? 'Menyimpan...' : (editingCustomer ? '💾 Simpan Perubahan' : '+ Simpan Pelanggan')}
+                </button>
               </div>
             </form>
           </div>
@@ -9285,9 +10478,9 @@ export default function Dashboard({
           <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid var(--adm-gold)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
               <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
-                👔 Tambah Koleksi Jas / Busana ke Database
+                {editingWardrobeId !== null ? '✏️ Edit Koleksi Busana Wardrobe' : '👔 Tambah Koleksi Jas / Busana ke Database'}
               </div>
-              <button onClick={() => setShowAddWardrobeModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => { setShowAddWardrobeModal(false); setEditingWardrobeId(null); }} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -9340,6 +10533,19 @@ export default function Dashboard({
               </div>
 
               <div>
+                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Status Kesiapan Busana:</label>
+                <select
+                  value={newWardrobeStatus}
+                  onChange={(e) => setNewWardrobeStatus(e.target.value)}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                >
+                  <option value="Siap Pakai">Siap Pakai</option>
+                  <option value="Laundry">Laundry / Dry Cleaning</option>
+                  <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+                </select>
+              </div>
+
+              <div>
                 <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Deskripsi / Catatan Perawatan:</label>
                 <textarea
                   rows={2}
@@ -9351,9 +10557,9 @@ export default function Dashboard({
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAddWardrobeModal(false)}>Batal</button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setShowAddWardrobeModal(false); setEditingWardrobeId(null); }}>Batal</button>
                 <button type="submit" disabled={isSavingWardrobe} className="btn btn-primary" style={{ fontWeight: 800 }}>
-                  {isSavingWardrobe ? 'Menyimpan...' : '+ Simpan ke Database'}
+                  {isSavingWardrobe ? 'Menyimpan...' : (editingWardrobeId !== null ? '💾 Simpan Perubahan' : '+ Simpan ke Database')}
                 </button>
               </div>
             </form>
@@ -9369,9 +10575,9 @@ export default function Dashboard({
           <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid var(--adm-gold)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
               <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
-                💰 Catat Transaksi Arus Kas Baru
+                {editingCfId ? '✏️ Edit Transaksi Arus Kas' : '💰 Catat Transaksi Arus Kas Baru'}
               </div>
-              <button onClick={() => setShowAddCashModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => { setShowAddCashModal(false); setEditingCfId(null); }} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -9473,13 +10679,100 @@ export default function Dashboard({
                 />
               </div>
 
+              <div>
+                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>
+                  Upload Bukti / Dokumen (Foto JPG/PNG/WEBP atau PDF, maks. 5 MB)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  onChange={(e) => setNewCfProofFile(e.target.files?.[0] || null)}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: '#FFF', fontSize: '0.8rem' }}
+                />
+                {newCfProofFile && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--adm-gold)', marginTop: '0.25rem' }}>
+                    📎 File dipilih: {newCfProofFile.name}
+                  </div>
+                )}
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAddCashModal(false)}>Batal</button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setShowAddCashModal(false); setEditingCfId(null); }}>Batal</button>
                 <button type="submit" disabled={isSavingCf} className="btn btn-primary" style={{ fontWeight: 800 }}>
-                  {isSavingCf ? 'Menyimpan...' : 'Simpan Transaksi Kas'}
+                  {isSavingCf ? 'Menyimpan...' : (editingCfId ? '💾 Simpan Perubahan' : 'Simpan Transaksi Kas')}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================
+          MODAL: DETAIL, PREVIEW DOKUMEN, EDIT & HAPUS CASH FLOW
+          ========================================================= */}
+      {selectedCashflow && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem' }}>
+          <div className="ecc-card" style={{ maxWidth: '560px', width: '100%', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
+                {selectedCashflow.type === 'in' ? '💵 Detail Kas Masuk' : '💸 Detail Kas Keluar'}
+              </div>
+              <button type="button" onClick={() => setSelectedCashflow(null)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem', fontSize: '0.85rem', padding: '0.85rem', borderRadius: '10px', background: 'rgba(255,255,255,0.025)', border: '1px solid var(--adm-border)', marginBottom: '1rem' }}>
+              <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Nominal</span><strong style={{ fontSize: '1.05rem', color: selectedCashflow.type === 'in' ? '#34D399' : '#F87171' }}>{selectedCashflow.type === 'in' ? '+' : '-'}{formatRupiah(selectedCashflow.amount)}</strong></div>
+              <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Tanggal</span><strong>{selectedCashflow.date || '-'}</strong></div>
+              <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Kategori</span><strong>{selectedCashflow.category || '-'}</strong></div>
+              <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Sumber</span><strong>{selectedCashflow.sourceType === 'ecc_income' || selectedCashflow.sourceType === 'ecc_expense' ? 'Otomatis ECC' : 'Input Manual'}</strong></div>
+              <div style={{ gridColumn: '1 / -1' }}><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Deskripsi</span><span>{selectedCashflow.desc || '-'}</span></div>
+            </div>
+
+            {selectedCashflow.proof ? (
+              <div style={{ marginBottom: '1rem', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(0,0,0,0.25)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--adm-gold)' }}>📎 Pratinjau Dokumen / Bukti</span>
+                  <a href={selectedCashflow.proof} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm" style={{ fontSize: '0.72rem' }}>
+                    Buka Full ↗
+                  </a>
+                </div>
+                {String(selectedCashflow.proof).toLowerCase().endsWith('.pdf') ? (
+                  <iframe src={selectedCashflow.proof} title="Preview PDF Bukti" style={{ width: '100%', height: '260px', borderRadius: '8px', border: '1px solid var(--adm-border)', background: '#FFF' }} />
+                ) : (
+                  <img src={selectedCashflow.proof} alt="Bukti Transaksi" style={{ width: '100%', maxHeight: '280px', objectFit: 'contain', borderRadius: '8px' }} />
+                )}
+              </div>
+            ) : (
+              <div style={{ marginBottom: '1rem', padding: '0.75rem', borderRadius: '8px', border: '1px dashed var(--adm-border)', textAlign: 'center', fontSize: '0.8rem', color: 'var(--adm-text-muted)' }}>
+                Belum ada dokumen/foto bukti yang dilampirkan.
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelectedCashflow(null)}>
+                Tutup
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ color: 'var(--adm-gold)', borderColor: 'rgba(212,175,55,0.4)' }}
+                onClick={() => openEditCashflow(selectedCashflow)}
+              >
+                ✏️ Edit Transaksi
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ color: '#F87171', borderColor: 'rgba(248,113,113,0.4)' }}
+                onClick={() => {
+                  const idToDel = selectedCashflow.id;
+                  setSelectedCashflow(null);
+                  handleDeleteCashflow(idToDel);
+                }}
+              >
+                🗑️ Hapus
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -9817,6 +11110,127 @@ export default function Dashboard({
         </div>
       )}
 
+      {/* Global Themed Confirm Modal (Pengganti window.confirm) */}
+      {themedConfirm && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div className="ecc-card" style={{ maxWidth: '420px', width: '100%', border: `1px solid ${themedConfirm.danger ? 'rgba(239,68,68,0.6)' : 'var(--adm-gold)'}`, boxShadow: '0 24px 50px rgba(0,0,0,0.65)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.6rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1rem', color: themedConfirm.danger ? '#F87171' : 'var(--adm-gold)' }}>
+                {themedConfirm.title}
+              </div>
+              <button type="button" onClick={() => setThemedConfirm(null)} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
+            </div>
+            <p style={{ fontSize: '0.88rem', color: 'var(--adm-text-secondary)', marginBottom: '1.25rem', lineHeight: 1.55 }}>
+              {themedConfirm.message}
+            </p>
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setThemedConfirm(null)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{
+                  background: themedConfirm.danger ? '#EF4444' : 'var(--adm-gold)',
+                  color: themedConfirm.danger ? '#FFF' : '#0F172A',
+                  fontWeight: 700,
+                }}
+                onClick={async () => {
+                  const fn = themedConfirm.onConfirm;
+                  setThemedConfirm(null);
+                  await fn();
+                }}
+              >
+                {themedConfirm.confirmLabel || 'Ya, Lanjutkan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global Themed Prompt Modal (Pengganti window.prompt) */}
+      {themedPrompt && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <form
+            className="ecc-card"
+            style={{ maxWidth: '440px', width: '100%', border: '1px solid var(--adm-gold)', boxShadow: '0 24px 50px rgba(0,0,0,0.65)' }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const val = themedPromptValue.trim();
+              if (!val) {
+                toast.error('Input tidak boleh kosong.');
+                return;
+              }
+              const fn = themedPrompt.onConfirm;
+              setThemedPrompt(null);
+              await fn(val);
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.6rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--adm-gold)' }}>
+                {themedPrompt.title}
+              </div>
+              <button type="button" onClick={() => setThemedPrompt(null)} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
+            </div>
+            <label style={{ display: 'block', fontSize: '0.82rem', color: 'var(--adm-text-secondary)', marginBottom: '0.45rem' }}>
+              {themedPrompt.label}
+            </label>
+            <input
+              type="text"
+              autoFocus
+              className="form-input"
+              placeholder={themedPrompt.placeholder || ''}
+              value={themedPromptValue}
+              onChange={(e) => setThemedPromptValue(e.target.value)}
+              style={{ width: '100%', marginBottom: '1.15rem' }}
+            />
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setThemedPrompt(null)}>
+                Batal
+              </button>
+              <button type="submit" className="btn btn-primary btn-sm">
+                {themedPrompt.confirmLabel || 'Simpan'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Contextual Page Guide Modal (? Panduan) */}
+      {pageGuideModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', maxHeight: '88vh', overflowY: 'auto', border: '1px solid var(--adm-gold)', boxShadow: '0 24px 50px rgba(0,0,0,0.65)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.65rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
+                📖 {pageGuideModal.title}
+              </div>
+              <button type="button" onClick={() => setPageGuideModal(null)} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.15rem', cursor: 'pointer' }}>✕</button>
+            </div>
+            <p style={{ fontSize: '0.88rem', color: '#E2E8F0', marginBottom: '1rem', lineHeight: 1.55 }}>
+              {pageGuideModal.summary}
+            </p>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--adm-gold)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+              Langkah Penggunaan
+            </div>
+            <ol style={{ paddingLeft: '1.2rem', margin: '0 0 1rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.84rem', color: 'var(--adm-text-secondary)' }}>
+              {pageGuideModal.steps.map((st, idx) => (
+                <li key={idx} style={{ lineHeight: 1.45 }}>{st}</li>
+              ))}
+            </ol>
+            {pageGuideModal.tips.length > 0 && (
+              <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.28)', fontSize: '0.8rem', color: '#FDE68A', marginBottom: '1rem' }}>
+                <strong>💡 Tips:</strong> {pageGuideModal.tips[0]}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setPageGuideModal(null)}>
+                Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showEditEventModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '500px', width: '100%', border: '1px solid var(--adm-gold)' }}>
@@ -9894,6 +11308,462 @@ export default function Dashboard({
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowEditEventModal(false)}>Batal</button>
                 <button type="submit" className="btn btn-primary">💾 Simpan Perubahan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================
+          MODAL: PILIH GAUN / WARDROBE UNTUK ACARA (ECC)
+          ========================================================= */}
+      {showWardrobePickerModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1150, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem' }}>
+          <div className="ecc-card" style={{ maxWidth: '560px', width: '100%', maxHeight: '88vh', overflowY: 'auto', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
+                👗 Pilih Gaun / Busana dari Koleksi Wardrobe
+              </div>
+              <button type="button" onClick={() => setShowWardrobePickerModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+            </div>
+            <input
+              type="text"
+              className="form-input"
+              placeholder="🔍 Cari nama busana atau kategori..."
+              value={wardrobePickerSearch}
+              onChange={(e) => setWardrobePickerSearch(e.target.value)}
+              style={{ width: '100%', marginBottom: '0.85rem' }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', maxHeight: '420px', overflowY: 'auto' }}>
+              {wardrobeList.filter((w) => {
+                const q = wardrobePickerSearch.toLowerCase().trim();
+                if (!q) return true;
+                return (w.name || '').toLowerCase().includes(q) || (w.colorName || '').toLowerCase().includes(q) || (w.desc || '').toLowerCase().includes(q);
+              }).length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--adm-text-muted)', fontSize: '0.85rem' }}>
+                  Koleksi wardrobe tidak ditemukan. Tambahkan busana terlebih dahulu di menu Wardrobe Tracker.
+                </div>
+              ) : (
+                wardrobeList
+                  .filter((w) => {
+                    const q = wardrobePickerSearch.toLowerCase().trim();
+                    if (!q) return true;
+                    return (w.name || '').toLowerCase().includes(q) || (w.colorName || '').toLowerCase().includes(q) || (w.desc || '').toLowerCase().includes(q);
+                  })
+                  .map((w, idx) => {
+                    const isAssigned = String((activeEvent as any)?.metadata?.wardrobe_id || '') === String(w.db_id || w.id);
+                    return (
+                      <div
+                        key={w.id || idx}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.8rem',
+                          padding: '0.75rem',
+                          borderRadius: '10px',
+                          border: `1px solid ${isAssigned ? 'var(--adm-gold)' : 'var(--adm-border)'}`,
+                          background: isAssigned ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.02)',
+                        }}
+                      >
+                        {w.image ? (
+                          <img src={w.image} alt={w.name} style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }} />
+                        ) : (
+                          <div style={{ width: '44px', height: '44px', borderRadius: '8px', background: w.colorHex || '#1E293B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>
+                            👔
+                          </div>
+                        )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>{w.name}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)' }}>
+                            {w.colorName || 'Formal'} • {w.status || 'Siap Pakai'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${isAssigned ? 'btn-primary' : 'btn-secondary'}`}
+                          onClick={async () => {
+                            await persistEventMetadata({
+                              wardrobe_id: w.db_id || w.id,
+                              wardrobe_name: w.name,
+                              wardrobe_category: w.colorName || 'Formal',
+                            });
+                            setShowWardrobePickerModal(false);
+                            toast.success(`Busana "${w.name}" di-assign ke acara ini!`);
+                          }}
+                        >
+                          {isAssigned ? '✓ Dipilih' : 'Pilih'}
+                        </button>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================
+          MODAL: TAMBAH JADWAL BARU (FORMAT REQUEST TO BOOK MC)
+          ========================================================= */}
+      {showAddScheduleModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1050, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem' }}>
+          <div className="ecc-card" style={{ maxWidth: '580px', width: '100%', maxHeight: '92vh', overflowY: 'auto', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.08rem', color: 'var(--adm-gold)' }}>
+                ✨ Tambah Jadwal Acara Baru
+              </div>
+              <button type="button" onClick={() => setShowAddScheduleModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!scheduleFormData.clientName.trim()) {
+                  toast.error('Pilih Nama Client dari database pelanggan terlebih dahulu.');
+                  return;
+                }
+                if (!scheduleFormData.eventName.trim()) {
+                  toast.error('Nama Acara wajib diisi.');
+                  return;
+                }
+                setIsSavingSchedule(true);
+                try {
+                  const selectedPkg = scheduleFormData.packageIdx !== '' ? cmsPackages[Number(scheduleFormData.packageIdx)] : null;
+                  const contractPrice = selectedPkg ? Number(selectedPkg.price || 0) : 0;
+                  const payload = {
+                    nama_pic: scheduleFormData.clientName.trim(),
+                    no_wa: scheduleFormData.clientPhone.trim() || '081200000000',
+                    email: scheduleFormData.clientEmail.trim(),
+                    nama_acara: scheduleFormData.eventName.trim(),
+                    tanggal_acara: scheduleFormData.date,
+                    waktu_mulai: scheduleFormData.startTime,
+                    waktu_selesai: scheduleFormData.endTime,
+                    lokasi: scheduleFormData.location.trim() || 'Venue TBD',
+                    tipe_acara: scheduleFormData.eventCategory || 'Wedding',
+                    status: scheduleFormData.status || 'Tentative',
+                    catatan_khusus: scheduleFormData.notes.trim(),
+                    nilai_kontrak: contractPrice,
+                    metadata: {
+                      package_name: selectedPkg?.name || '',
+                      package_price: contractPrice,
+                      client_category: scheduleFormData.clientType,
+                      duration_label: computeDurationLabel(scheduleFormData.startTime, scheduleFormData.endTime),
+                    },
+                  };
+                  const res = await cmsJsonRequest('/api/cms/events', 'POST', payload);
+                  const newEvId = res?.data?.id || Date.now();
+                  const createdEvent: any = {
+                    id: newEvId,
+                    title: payload.nama_acara,
+                    nama_acara: payload.nama_acara,
+                    date: payload.tanggal_acara,
+                    tanggal_acara: payload.tanggal_acara,
+                    time: `${payload.waktu_mulai} - ${payload.waktu_selesai} WIB`,
+                    waktu_mulai: payload.waktu_mulai,
+                    waktu_selesai: payload.waktu_selesai,
+                    venue: payload.lokasi,
+                    lokasi: payload.lokasi,
+                    location: payload.lokasi,
+                    pic: payload.nama_pic,
+                    phone: payload.no_wa,
+                    email: payload.email,
+                    category: payload.tipe_acara,
+                    clientCategory: scheduleFormData.clientType,
+                    status: payload.status,
+                    paymentStatus: 'Belum Bayar',
+                    contractValue: contractPrice,
+                    notes: payload.catatan_khusus,
+                    metadata: payload.metadata,
+                  };
+                  setEvents((prev) => [createdEvent, ...prev]);
+                  setShowAddScheduleModal(false);
+                  toast.success('Jadwal acara baru berhasil ditambahkan!');
+                } catch (err: any) {
+                  toast.error(err.message || 'Gagal menyimpan jadwal acara.');
+                } finally {
+                  setIsSavingSchedule(false);
+                }
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.85rem' }}
+            >
+              {/* Search Nama Client dari Database + Tombol + Klien Baru */}
+              <div style={{ position: 'relative' }}>
+                <label className="form-label" style={{ display: 'block', marginBottom: '0.3rem', color: 'var(--adm-text-secondary)' }}>
+                  Nama Client (Cari dari Database Pelanggan) *
+                </label>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    className="form-input"
+                    style={{ flex: 1, minWidth: '180px' }}
+                    placeholder="Ketik nama client untuk mencari..."
+                    value={scheduleClientSearch}
+                    onFocus={() => setShowScheduleClientDropdown(true)}
+                    onChange={(e) => {
+                      setScheduleClientSearch(e.target.value);
+                      setShowScheduleClientDropdown(true);
+                      if (!e.target.value.trim()) {
+                        setScheduleFormData((prev) => ({ ...prev, clientId: '', clientName: '', clientPhone: '', clientEmail: '' }));
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ borderColor: 'var(--adm-gold)', color: 'var(--adm-gold)', whiteSpace: 'nowrap' }}
+                    onClick={() => setShowAddCustomerModal(true)}
+                  >
+                    + Klien Baru
+                  </button>
+                </div>
+
+                {showScheduleClientDropdown && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 50,
+                      maxHeight: '200px',
+                      overflowY: 'auto',
+                      marginTop: '0.25rem',
+                      background: '#0F172A',
+                      border: '1px solid var(--adm-gold)',
+                      borderRadius: '10px',
+                      boxShadow: '0 12px 28px rgba(0,0,0,0.6)',
+                    }}
+                  >
+                    {customersList
+                      .filter((c) => {
+                        const q = scheduleClientSearch.toLowerCase().trim();
+                        if (!q) return true;
+                        return c.name.toLowerCase().includes(q) || (c.phone || '').includes(q);
+                      })
+                      .slice(0, 12)
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setScheduleClientSearch(c.name);
+                            setShowScheduleClientDropdown(false);
+                            setScheduleFormData((prev) => ({
+                              ...prev,
+                              clientId: c.id,
+                              clientName: c.name,
+                              clientPhone: c.phone || '',
+                              clientEmail: c.email || '',
+                              clientType: c.clientCategory || prev.clientType,
+                            }));
+                          }}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '0.6rem 0.85rem',
+                            background: 'transparent',
+                            border: 'none',
+                            borderBottom: '1px solid rgba(255,255,255,0.06)',
+                            color: '#F8FAFC',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontWeight: 700 }}>{c.name}</div>
+                            <div style={{ fontSize: '0.73rem', color: 'var(--adm-text-muted)' }}>
+                              {c.phone || '-'} {c.email ? `• ${c.email}` : ''}
+                            </div>
+                          </div>
+                          <span className="badge badge-tier-pro" style={{ fontSize: '0.68rem' }}>{c.clientCategory || 'REGULAR'}</span>
+                        </button>
+                      ))}
+                    {customersList.filter((c) => c.name.toLowerCase().includes(scheduleClientSearch.toLowerCase().trim())).length === 0 && (
+                      <div style={{ padding: '0.75rem', fontSize: '0.8rem', color: 'var(--adm-text-muted)', textAlign: 'center' }}>
+                        Client tidak ditemukan. Klik <strong>+ Klien Baru</strong> untuk menambahkan.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Nomor WA (ReadOnly otomatis ikut database) & Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>
+                    Nomor WhatsApp <span style={{ fontSize: '0.7rem', color: 'var(--adm-gold)' }}>(Otomatis & Terkunci)</span>
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    className="form-input"
+                    value={scheduleFormData.clientPhone}
+                    placeholder="Terisi otomatis dari data client"
+                    style={{ opacity: 0.78, cursor: 'not-allowed', background: 'rgba(255,255,255,0.03)' }}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>
+                    Email Client
+                  </label>
+                  <input
+                    type="email"
+                    readOnly
+                    className="form-input"
+                    value={scheduleFormData.clientEmail}
+                    placeholder="Terisi otomatis dari data client"
+                    style={{ opacity: 0.78, cursor: 'not-allowed', background: 'rgba(255,255,255,0.03)' }}
+                  />
+                </div>
+              </div>
+
+              {/* Tanggal Acara & Paket Aktif */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Tanggal Acara *</label>
+                  <input
+                    type="date"
+                    required
+                    className="form-input"
+                    value={scheduleFormData.date}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, date: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Paket Layanan Aktif</label>
+                  <select
+                    className="form-input"
+                    value={scheduleFormData.packageIdx}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, packageIdx: e.target.value })}
+                  >
+                    <option value="">-- Pilih Paket Aktif --</option>
+                    {cmsPackages.map((pkg, idx) => (
+                      <option key={idx} value={String(idx)}>
+                        {pkg.name} ({formatRupiah(pkg.price || 0)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Waktu Mulai, Waktu Selesai & Badge Estimasi Durasi */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Waktu Mulai *</label>
+                  <input
+                    type="time"
+                    required
+                    className="form-input"
+                    value={scheduleFormData.startTime}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, startTime: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Waktu Selesai *</label>
+                  <input
+                    type="time"
+                    required
+                    className="form-input"
+                    value={scheduleFormData.endTime}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, endTime: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 0.85rem', borderRadius: '8px', background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.35)', color: '#FDE68A', fontWeight: 700, fontSize: '0.82rem' }}>
+                <span>⏱️</span>
+                <span>Estimasi Durasi Acara: {computeDurationLabel(scheduleFormData.startTime, scheduleFormData.endTime)}</span>
+              </div>
+
+              {/* Tipe Client & Kategori Acara */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Tipe Client</label>
+                  <select
+                    className="form-input"
+                    value={scheduleFormData.clientType}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, clientType: e.target.value })}
+                  >
+                    {(clientCategories.length > 0 ? clientCategories : [{ name: 'Personal' }, { name: 'Corporate' }, { name: 'VIP' }, { name: 'Wedding Organizer' }]).map((cc: any, idx) => (
+                      <option key={idx} value={cc.name || cc.nama}>{cc.name || cc.nama}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Kategori Acara</label>
+                  <select
+                    className="form-input"
+                    value={scheduleFormData.eventCategory}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, eventCategory: e.target.value })}
+                  >
+                    {(eventCategories.length > 0 ? eventCategories : [{ name: 'Wedding' }, { name: 'Corporate' }, { name: 'Sweet 17' }, { name: 'Gala Dinner' }]).map((ec: any, idx) => (
+                      <option key={idx} value={ec.name || ec.nama}>{ec.name || ec.nama}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Nama Acara & Lokasi Venue */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Nama Acara *</label>
+                  <input
+                    type="text"
+                    required
+                    className="form-input"
+                    placeholder="Contoh: The Royal Wedding of Dimas & Anissa"
+                    value={scheduleFormData.eventName}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, eventName: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Lokasi / Venue *</label>
+                  <input
+                    type="text"
+                    required
+                    className="form-input"
+                    placeholder="Contoh: Grand Ballroom Hotel Indonesia"
+                    value={scheduleFormData.location}
+                    onChange={(e) => setScheduleFormData({ ...scheduleFormData, location: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Status & Catatan / Konsep Acara */}
+              <div>
+                <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Status Jadwal</label>
+                <select
+                  className="form-input"
+                  value={scheduleFormData.status}
+                  onChange={(e) => setScheduleFormData({ ...scheduleFormData, status: e.target.value })}
+                >
+                  <option value="Tentative">Tentative (Hold)</option>
+                  <option value="Review">Review</option>
+                  <option value="Terkunci">Terkunci (Locked)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="form-label" style={{ display: 'block', marginBottom: '0.25rem', color: 'var(--adm-text-secondary)' }}>Catatan / Konsep Acara</label>
+                <textarea
+                  rows={3}
+                  className="form-input"
+                  placeholder="Konsep acara, dresscode, kebutuhan khusus, atau catatan briefing..."
+                  value={scheduleFormData.notes}
+                  onChange={(e) => setScheduleFormData({ ...scheduleFormData, notes: e.target.value })}
+                />
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2" style={{ marginTop: '0.5rem' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAddScheduleModal(false)}>
+                  Batal
+                </button>
+                <button type="submit" disabled={isSavingSchedule} className="btn btn-primary btn-sm">
+                  {isSavingSchedule ? '⏳ Menyimpan...' : '💾 Simpan Jadwal Acara'}
+                </button>
               </div>
             </form>
           </div>
@@ -10214,6 +12084,61 @@ export default function Dashboard({
                   <option value="Pemberian Hadiah">Pemberian Hadiah</option>
                   <option value="Efek Panggung">Efek Panggung Umum</option>
                 </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.35rem', fontWeight: 600 }}>
+                  Sumber Audio (Preset Synth Bawaan atau Upload MP3/WAV)
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" style={{ marginBottom: '0.5rem' }}>
+                  <select
+                    className="form-select"
+                    value={soundboardFormData.preset_type || 'fanfare'}
+                    onChange={(e) => setSoundboardFormData({ ...soundboardFormData, preset_type: e.target.value })}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem 0.65rem', color: '#FFF' }}
+                  >
+                    <option value="fanfare">Preset: Fanfare Megah</option>
+                    <option value="drumroll">Preset: Drumroll</option>
+                    <option value="applause">Preset: Tepuk Tangan</option>
+                    <option value="chime">Preset: Chime Magic</option>
+                    <option value="buzzer">Preset: Games Buzzer</option>
+                  </select>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    className="form-input"
+                    style={{ padding: '0.35rem', fontSize: '0.78rem' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const fd = new FormData();
+                      fd.append('audio', file);
+                      try {
+                        const res = await fetch('/api/cms/soundboard/upload', {
+                          method: 'POST',
+                          headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': (window as any).CSRF_TOKEN || '' },
+                          credentials: 'same-origin',
+                          body: fd,
+                        });
+                        const data = await res.json();
+                        if (data.success && data.url) {
+                          setSoundboardFormData((prev: any) => ({ ...prev, audio_url: data.url, preset_type: 'custom' }));
+                          toast.success('File audio soundbar berhasil diupload!');
+                        } else {
+                          toast.error(data.message || 'Gagal upload audio.');
+                        }
+                      } catch {
+                        toast.error('Gagal mengunggah audio.');
+                      }
+                    }}
+                  />
+                </div>
+                {soundboardFormData.audio_url && (
+                  <div style={{ fontSize: '0.74rem', color: 'var(--adm-gold)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>🎵 Custom Audio: {soundboardFormData.audio_url}</span>
+                    <button type="button" onClick={() => setSoundboardFormData({ ...soundboardFormData, audio_url: '' })} style={{ background: 'none', border: 'none', color: '#F87171', cursor: 'pointer', fontSize: '0.74rem' }}>Hapus Audio</button>
+                  </div>
+                )}
               </div>
 
               <div>

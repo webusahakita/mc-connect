@@ -80,7 +80,7 @@ export interface CmsFaq {
 }
 
 const bookingSchema = z.object({
-  nama_pic: z.string().min(3, 'Nama pemesan minimal 3 karakter'),
+  nama_pic: z.string().min(3, 'Nama client minimal 3 karakter'),
   no_wa: z.string().min(9, 'Nomor WhatsApp minimal 9 digit'),
   email: z.string().email('Format email tidak valid').or(z.literal('')),
   tipe_klien: z.enum(['Personal', 'EO', 'WO', 'Corporate']),
@@ -1042,13 +1042,13 @@ export default function Landing({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
               <Button
                 onClick={() => {
                   setForm((prev) => ({ ...prev, paket_layanan: quotePackage, tipe_acara: quoteEventType }));
                   setIsModalOpen(true);
                 }}
-                className="flex-1 sm:flex-none bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 h-10 rounded-xl"
+                className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold px-4 py-2.5 min-h-[42px] h-auto rounded-xl whitespace-nowrap justify-center"
               >
                 Kunci Jadwal di Web
               </Button>
@@ -1059,9 +1059,9 @@ export default function Landing({
                 )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all h-10"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all min-h-[42px] whitespace-nowrap"
               >
-                <Phone className="h-3.5 w-3.5 fill-current" />
+                <Phone className="h-3.5 w-3.5 fill-current shrink-0" />
                 <span>Kirim Proforma ke WA</span>
               </a>
             </div>
@@ -1531,7 +1531,7 @@ export default function Landing({
                 )}
 
                 <div>
-                  <label className="text-slate-400 block mb-1">Nama Pemesan (PIC):</label>
+                  <label className="text-slate-400 block mb-1">Nama Client:</label>
                   <input
                     type="text"
                     required

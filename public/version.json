@@ -1,11 +1,16 @@
 {
   "version": "2.5.0",
-  "commit_hash": "b53c80c76fc95e3ed1a4431ef60d09522cf1f397",
-  "commit_short": "b53c80c",
-  "commit_message": "test: drop obsolete legacy-HTML assertions after SPA migration",
-  "commit_author": "dimasachmad2",
-  "commit_date": "2026-11-28T10:48:42+07:00",
+  "commit_hash": "7a1c40751f9960bc7c577004e6180db0031eea15",
+  "commit_short": "7a1c407",
+  "commit_message": "fix(pwa): add manifest link and PNG icons for Android/PC installability",
+  "commit_author": "MC Connect",
+  "commit_date": "2026-11-28T22:11:33+07:00",
   "recent_commits": [
+    {
+      "hash": "7a1c407",
+      "message": "fix(pwa): add manifest link and PNG icons for Android/PC installability",
+      "date": "2026-11-28T22:11:33+07:00"
+    },
     {
       "hash": "b53c80c",
       "message": "test: drop obsolete legacy-HTML assertions after SPA migration",
@@ -25,14 +30,9 @@
       "hash": "969dd5d",
       "message": "fix(deploy): render SPA via controller so routes survive route:cache",
       "date": "2026-11-24T20:48:43+07:00"
-    },
-    {
-      "hash": "f7924dc",
-      "message": "fix(mobile): extend scroll-flicker mitigation to the React SPA dashboard",
-      "date": "2026-11-24T18:35:07+07:00"
     }
   ],
-  "updated_at": "2026-11-28T15:11:33.706Z",
-  "release_title": "Pembaruan: test: drop obsolete legacy-HTML assertions after SPA migration",
+  "updated_at": "2026-12-01T23:54:37.452Z",
+  "release_title": "Pembaruan: fix(pwa): add manifest link and PNG icons for Android/PC installability",
   "notification_active": true
 }

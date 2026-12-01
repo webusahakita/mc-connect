@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserMC;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -36,6 +37,18 @@ class AuthController extends Controller
                 'is_admin' => true,
             ]);
 
+            AuditLogger::record(
+                $mc->id,
+                $mc->nama_panggung,
+                'LOGIN',
+                'Auth',
+                "Login berhasil ke dashboard ({$mc->email})",
+                $mc->id,
+                null,
+                null,
+                $request
+            );
+
             return redirect()->intended(route('admin.dashboard'))
                 ->with('success', "Selamat datang kembali, {$mc->nama_panggung}!");
         }
@@ -47,6 +60,21 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $mcId = session('mc_user_id');
+        $mcName = session('mc_name');
+        if ($mcId) {
+            AuditLogger::record(
+                (int) $mcId,
+                $mcName,
+                'LOGOUT',
+                'Auth',
+                'Logout dari ruang kerja MC',
+                $mcId,
+                null,
+                null,
+                $request
+            );
+        }
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

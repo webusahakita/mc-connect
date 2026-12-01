@@ -20,6 +20,8 @@ class CmsCashflowTransaction extends Model
         'deskripsi',
         'is_verified',
         'event_id',
+        'source_type',
+        'source_ref',
         'bukti_file'
     ];
 

@@ -1056,6 +1056,77 @@ button {
     font-weight: 700;
 }
 
+@media (max-width: 768px) {
+    .cms-nav-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+        border-bottom: none;
+        overflow-x: visible;
+        margin-bottom: 1.25rem;
+    }
+
+    .cms-tab-btn {
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+        padding: 0.65rem 0.7rem;
+        font-size: 0.78rem;
+        white-space: normal;
+        justify-content: flex-start;
+        text-align: left;
+        line-height: 1.25;
+    }
+
+    .cms-tab-btn.active {
+        border-color: var(--gold-primary, #D4AF37) !important;
+        border-bottom-color: var(--gold-primary, #D4AF37) !important;
+        background: rgba(212, 175, 55, 0.14) !important;
+    }
+
+    .ecc-nav-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.45rem !important;
+        overflow-x: visible !important;
+    }
+
+    .ecc-tab-btn {
+        border-radius: 10px !important;
+        white-space: normal !important;
+        font-size: 0.78rem !important;
+        padding: 0.65rem 0.7rem !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+    }
+
+    .cal-agenda-filters-bar {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.45rem !important;
+        width: 100% !important;
+        overflow-x: visible !important;
+    }
+
+    .cal-agenda-filter-btn {
+        width: 100% !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        border-radius: 10px !important;
+        padding: 0.6rem 0.75rem !important;
+        font-size: 0.8rem !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        background: rgba(255, 255, 255, 0.03) !important;
+    }
+
+    .cal-agenda-filter-btn.active {
+        border-color: var(--gold-primary, #D4AF37) !important;
+        background: rgba(212, 175, 55, 0.14) !important;
+        color: var(--gold-primary, #D4AF37) !important;
+    }
+}
+
 /* =========================================================
    BUTTON DANGER & DELETE PARITY (MATCH LEGACY APPEARANCE)
    ========================================================= */

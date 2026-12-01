@@ -62,6 +62,8 @@ Route::middleware(EnsureMcAuthenticated::class)->group(function () {
         'wa-templates' => 'getWaTemplates',
         'events' => 'getEventsAdmin',
         'music-bank' => 'getMusicBank',
+        'soundboard' => 'getSoundboard',
+        'audit-logs' => 'getAuditLogs',
     ] as $path => $action) {
         Route::get('/cms/'.$path, [CmsApiController::class, $action]);
     }
@@ -87,6 +89,10 @@ Route::middleware(EnsureMcAuthenticated::class)->group(function () {
         'event-categories' => 'saveEventCategories',
         'music-bank' => 'saveMusicBank',
         'music-bank/upload' => 'uploadMusicBankFile',
+        'soundboard' => 'saveSoundboardItem',
+        'soundboard/upload' => 'uploadSoundboardAudio',
+        'soundboard/reset' => 'resetSoundboard',
+        'cashflow-transactions/backfill' => 'backfillCashflowFromEcc',
         'events/upload-expense-proof' => 'uploadExpenseProof',
     ] as $path => $action) {
         Route::post('/cms/'.$path, [CmsApiController::class, $action]);
@@ -100,6 +106,7 @@ Route::middleware(EnsureMcAuthenticated::class)->group(function () {
         'wardrobe-catalog' => 'deleteWardrobeCatalogItem',
         'customers' => 'deleteCustomer',
         'events' => 'deleteEvent',
+        'soundboard' => 'deleteSoundboardItem',
     ] as $path => $action) {
         Route::delete('/cms/'.$path.'/{id}', [CmsApiController::class, $action]);
     }
