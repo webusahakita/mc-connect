@@ -16,15 +16,9 @@ class SessionAuthenticationTest extends TestCase
     {
         parent::setUp();
 
-        foreach ([
-            '2026_09_04_000001_create_users_mc_table.php',
-            '2026_09_04_000002_create_clients_table.php',
-            '2026_09_04_000003_create_events_table.php',
-            '2026_09_04_000004_create_invoices_table.php',
-            '2026_09_13_184800_add_metadata_to_events_and_clients.php',
-        ] as $file) {
-            (require database_path('migrations/'.$file))->up();
-        }
+        // Run the full migration set (like the other feature tests) so the suite
+        // doesn't break every time a controller starts touching another table.
+        $this->artisan('migrate');
     }
 
     private function mc(string $email = 'owner@example.test'): UserMC
