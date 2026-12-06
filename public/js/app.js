@@ -140,8 +140,9 @@ document.addEventListener('DOMContentLoaded', () => {
             position: sticky;
             top: 0;
             z-index: 10;
-            background-color: var(--card-bg, #1e293b);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            background-color: var(--bg-card, #1e293b);
+            color: var(--text-primary, #f8fafc);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
             padding: 12px;
             white-space: nowrap;
         }
@@ -156,23 +157,23 @@ document.addEventListener('DOMContentLoaded', () => {
             margin-bottom: 0.5rem;
             gap: 10px;
             font-size: 0.85rem;
-            color: #94a3b8;
+            color: var(--text-secondary, #475569);
         }
         .smart-table-controls select {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: #f8fafc;
+            background: var(--bg-surface, rgba(255,255,255,0.05));
+            border: 1px solid var(--border-subtle, rgba(255,255,255,0.1));
+            color: var(--text-primary, #f8fafc);
             padding: 4px 8px;
             border-radius: 4px;
             outline: none;
             cursor: pointer;
         }
         .smart-table-controls select:hover {
-            border-color: #D4AF37;
+            border-color: var(--gold-primary, #D4AF37);
         }
         .smart-table-controls select option {
-            background-color: #1e293b;
-            color: #f8fafc;
+            background-color: var(--bg-surface, #1e293b);
+            color: var(--text-primary, #f8fafc);
         }
         
         .smart-table-nav {
@@ -183,9 +184,9 @@ document.addEventListener('DOMContentLoaded', () => {
             margin-bottom: 1.5rem;
         }
         .smart-table-nav button {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: #f8fafc;
+            background: var(--bg-surface, rgba(255,255,255,0.05));
+            border: 1px solid var(--border-subtle, rgba(255,255,255,0.1));
+            color: var(--text-primary, #f8fafc);
             padding: 4px 10px;
             border-radius: 4px;
             cursor: pointer;
@@ -223,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         var nav = document.createElement('div');
         nav.className = 'smart-table-nav';
-        nav.innerHTML = '<button class="btn-prev">Sebelumnya</button><span class="page-info" style="align-self:center; margin:0 10px; font-size:0.85rem; color:#94a3b8;">Halaman 1</span><button class="btn-next">Selanjutnya</button>';
+        nav.innerHTML = '<button class="btn-prev">Sebelumnya</button><span class="page-info" style="align-self:center; margin:0 10px; font-size:0.85rem; color:var(--text-secondary, #94a3b8);">Halaman 1</span><button class="btn-next">Selanjutnya</button>';
         wrapper.parentNode.insertBefore(nav, wrapper.nextSibling);
         var btnPrev = nav.querySelector('.btn-prev');
         var btnNext = nav.querySelector('.btn-next');

@@ -121,3 +121,45 @@ select.custom-modal-input option {
         justify-content: center;
     }
 }
+
+/* Light Mode Overrides for Custom Modal */
+[data-theme="light"] .custom-modal-overlay {
+    background: rgba(15, 23, 42, 0.55);
+}
+
+[data-theme="light"] .custom-modal-box {
+    background: #FFFFFF;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+}
+
+[data-theme="light"] .custom-modal-title {
+    color: #B45309;
+}
+
+[data-theme="light"] .custom-modal-message {
+    color: #334155;
+}
+
+[data-theme="light"] .custom-modal-input {
+    background: #F8FAFC;
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #0F172A;
+}
+
+[data-theme="light"] select.custom-modal-input option {
+    background-color: #FFFFFF;
+    color: #0F172A;
+}
+
+[data-theme="light"] .custom-modal-btn.secondary {
+    background: #FFFFFF;
+    color: #334155;
+    border-color: rgba(15, 23, 42, 0.16);
+}
+
+[data-theme="light"] .custom-modal-btn.secondary:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+

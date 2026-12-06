@@ -1,11 +1,21 @@
 {
   "version": "2.5.0",
-  "commit_hash": "7a1c40751f9960bc7c577004e6180db0031eea15",
-  "commit_short": "7a1c407",
-  "commit_message": "fix(pwa): add manifest link and PNG icons for Android/PC installability",
-  "commit_author": "MC Connect",
-  "commit_date": "2026-11-28T22:11:33+07:00",
+  "commit_hash": "c1157faa2446e9338437bbb8dd68cfe9c83d5b99",
+  "commit_short": "c1157fa",
+  "commit_message": "test: run full migrations in SessionAuthenticationTest setUp",
+  "commit_author": "dimasachmad2",
+  "commit_date": "2026-12-03T21:06:31+07:00",
   "recent_commits": [
+    {
+      "hash": "c1157fa",
+      "message": "test: run full migrations in SessionAuthenticationTest setUp",
+      "date": "2026-12-03T21:06:31+07:00"
+    },
+    {
+      "hash": "39f3f2c",
+      "message": "feat: refine mobile UX, card views, ECC sync, Audit Trail, Soundboard & Wardrobe CRUD",
+      "date": "2026-12-02T06:54:37+07:00"
+    },
     {
       "hash": "7a1c407",
       "message": "fix(pwa): add manifest link and PNG icons for Android/PC installability",
@@ -20,19 +30,9 @@
       "hash": "e9f404d",
       "message": "feat: mobile UX audit fixes, end-to-end DB sync, CMS auto-fill, and remove legacy HTML",
       "date": "2026-11-27T09:07:24+07:00"
-    },
-    {
-      "hash": "380bfb6",
-      "message": "feat: mobile responsive landing, hide legacy links, CMS CRUD, and update docs",
-      "date": "2026-11-27T08:10:05+07:00"
-    },
-    {
-      "hash": "969dd5d",
-      "message": "fix(deploy): render SPA via controller so routes survive route:cache",
-      "date": "2026-11-24T20:48:43+07:00"
     }
   ],
-  "updated_at": "2026-12-01T23:54:37.452Z",
-  "release_title": "Pembaruan: fix(pwa): add manifest link and PNG icons for Android/PC installability",
+  "updated_at": "2026-12-05T01:19:27.789Z",
+  "release_title": "Pembaruan: test: run full migrations in SessionAuthenticationTest setUp",
   "notification_active": true
 }

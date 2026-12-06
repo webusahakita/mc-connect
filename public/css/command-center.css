@@ -500,3 +500,49 @@
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* Light Mode Overrides for Command Center */
+[data-theme="light"] .ecc-tab-btn:hover {
+    background: rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .ecc-tab-btn.active {
+    color: #92400E;
+    border-bottom-color: #B45309;
+    background: rgba(180, 83, 9, 0.08);
+}
+
+[data-theme="light"] .rundown-script-preview {
+    background: #F8FAFC;
+    color: #334155;
+    border-left-color: #4338CA;
+}
+
+[data-theme="light"] .rundown-music-cue {
+    color: #0369A1;
+    background: rgba(3, 105, 161, 0.1);
+}
+
+[data-theme="light"] .checklist-item {
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .ai-copilot-banner {
+    background: linear-gradient(135deg, rgba(67, 56, 202, 0.08), rgba(212, 175, 55, 0.14));
+}
+
+[data-theme="light"] .ai-token-pill {
+    background: #FFFBEB;
+    color: #92400E;
+    border-color: rgba(180, 83, 9, 0.45);
+}
+
+[data-theme="light"] .wa-btn-item {
+    background: #F8FAFC;
+}
+
+[data-theme="light"] .swatch-circle {
+    border-color: rgba(15, 23, 42, 0.2);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+

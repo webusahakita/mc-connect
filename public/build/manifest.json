@@ -1,32 +1,32 @@
 {
-  "_badge-BfZJFSyF.js": {
-    "file": "assets/badge-BfZJFSyF.js",
+  "_badge-HTYHrtr0.js": {
+    "file": "assets/badge-HTYHrtr0.js",
     "name": "badge",
     "imports": [
-      "_vendor-react-BStlSBFG.js",
+      "_vendor-react-48dGUdeQ.js",
       "resources/js/main.tsx"
     ]
   },
-  "_useSoundboard-DcChvxSM.js": {
-    "file": "assets/useSoundboard-DcChvxSM.js",
+  "_useSoundboard-DYOlhLR1.js": {
+    "file": "assets/useSoundboard-DYOlhLR1.js",
     "name": "useSoundboard",
     "imports": [
-      "_vendor-react-BStlSBFG.js"
+      "_vendor-react-48dGUdeQ.js"
     ]
   },
-  "_vendor-libs-CGlbT_us.js": {
-    "file": "assets/vendor-libs-CGlbT_us.js",
+  "_vendor-libs-BPh2_GKp.js": {
+    "file": "assets/vendor-libs-BPh2_GKp.js",
     "name": "vendor-libs",
     "imports": [
-      "_vendor-react-BStlSBFG.js"
+      "_vendor-react-48dGUdeQ.js"
     ]
   },
-  "_vendor-react-BStlSBFG.js": {
-    "file": "assets/vendor-react-BStlSBFG.js",
+  "_vendor-react-48dGUdeQ.js": {
+    "file": "assets/vendor-react-48dGUdeQ.js",
     "name": "vendor-react"
   },
   "resources/css/app.css": {
-    "file": "assets/app-D051bbw4.css",
+    "file": "assets/app-dQdrKslP.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -64,13 +64,13 @@
     "isEntry": true
   },
   "resources/js/main.tsx": {
-    "file": "assets/main-DISkq6nl.js",
+    "file": "assets/main-CQktcv6l.js",
     "name": "main",
     "src": "resources/js/main.tsx",
     "isEntry": true,
     "imports": [
-      "_vendor-react-BStlSBFG.js",
-      "_vendor-libs-CGlbT_us.js"
+      "_vendor-react-48dGUdeQ.js",
+      "_vendor-libs-BPh2_GKp.js"
     ],
     "dynamicImports": [
       "resources/js/pages/Landing.tsx",
@@ -79,55 +79,56 @@
       "resources/js/pages/VendorCue.tsx"
     ],
     "css": [
-      "assets/app-D051bbw4.css"
+      "assets/app-dQdrKslP.css"
     ]
   },
   "resources/js/pages/Dashboard.tsx": {
-    "file": "assets/Dashboard-C5e88gFy.js",
+    "file": "assets/Dashboard-CqkBw6ew.js",
     "name": "Dashboard",
     "src": "resources/js/pages/Dashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_vendor-react-BStlSBFG.js",
-      "_vendor-libs-CGlbT_us.js",
-      "_useSoundboard-DcChvxSM.js"
+      "_vendor-react-48dGUdeQ.js",
+      "_vendor-libs-BPh2_GKp.js",
+      "_useSoundboard-DYOlhLR1.js",
+      "resources/js/main.tsx"
     ]
   },
   "resources/js/pages/Landing.tsx": {
-    "file": "assets/Landing-BGKGD_Vf.js",
+    "file": "assets/Landing-DdHBf2pG.js",
     "name": "Landing",
     "src": "resources/js/pages/Landing.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_vendor-react-BStlSBFG.js",
+      "_vendor-react-48dGUdeQ.js",
       "resources/js/main.tsx",
-      "_badge-BfZJFSyF.js",
-      "_vendor-libs-CGlbT_us.js"
+      "_badge-HTYHrtr0.js",
+      "_vendor-libs-BPh2_GKp.js"
     ]
   },
   "resources/js/pages/StageMode.tsx": {
-    "file": "assets/StageMode-Dou1RJSN.js",
+    "file": "assets/StageMode-XRuj1E23.js",
     "name": "StageMode",
     "src": "resources/js/pages/StageMode.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_vendor-react-BStlSBFG.js",
-      "_useSoundboard-DcChvxSM.js",
+      "_vendor-react-48dGUdeQ.js",
+      "_useSoundboard-DYOlhLR1.js",
       "resources/js/main.tsx",
-      "_badge-BfZJFSyF.js",
-      "_vendor-libs-CGlbT_us.js"
+      "_badge-HTYHrtr0.js",
+      "_vendor-libs-BPh2_GKp.js"
     ]
   },
   "resources/js/pages/VendorCue.tsx": {
-    "file": "assets/VendorCue-Cn7cF6zF.js",
+    "file": "assets/VendorCue-D4NGsDod.js",
     "name": "VendorCue",
     "src": "resources/js/pages/VendorCue.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_vendor-react-BStlSBFG.js",
-      "_badge-BfZJFSyF.js",
+      "_vendor-react-48dGUdeQ.js",
+      "_badge-HTYHrtr0.js",
       "resources/js/main.tsx",
-      "_vendor-libs-CGlbT_us.js"
+      "_vendor-libs-BPh2_GKp.js"
     ]
   },
   "resources/js/soundboard.js": {

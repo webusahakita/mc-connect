@@ -34,10 +34,13 @@ import {
   TrendingUp,
   Sliders,
   Play,
-  Square
+  Square,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSoundboard } from '../hooks/useSoundboard';
+import { useTheme } from '../hooks/useTheme';
 
 export type AdminSection = 
   | 'dashboard' 
@@ -151,6 +154,7 @@ export default function Dashboard({
   onLogout?: () => void;
   onUnauthorized?: () => void;
 }) {
+  const { isLight, toggleTheme } = useTheme();
   // Navigation State
   const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -2604,18 +2608,9 @@ export default function Dashboard({
             </span>
             <button
               onClick={() => setIsMobileSidebarOpen(false)}
-              className="mobile-sidebar-close"
+              className="mobile-sidebar-close sidebar-close-btn"
               title="Tutup Menu Sidebar"
               aria-label="Tutup Menu Sidebar"
-              style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                color: '#94A3B8',
-                borderRadius: '8px',
-                padding: '0.2rem 0.5rem',
-                fontSize: '0.85rem',
-                cursor: 'pointer'
-              }}
             >
               ✕
             </button>
@@ -2661,7 +2656,7 @@ export default function Dashboard({
                   <div className="sidebar-icon-sq">📅</div>
                   <span>Kalender Acara</span>
                 </div>
-                <span className="badge" style={{ padding: '0.15rem 0.45rem', borderRadius: '99px', fontSize: '0.75rem', background: 'rgba(59,130,246,0.15)', color: '#93C5FD', border: '1px solid rgba(59,130,246,0.3)', fontWeight: 700 }}>
+                <span className="badge badge-review" style={{ padding: '0.15rem 0.45rem', fontSize: '0.75rem', fontWeight: 700 }}>
                   {events.length}
                 </span>
               </button>
@@ -2788,9 +2783,9 @@ export default function Dashboard({
               >
                 <div className="sidebar-item-left">
                   <div className="sidebar-icon-sq" style={{ background: 'rgba(212, 175, 55, 0.25)', color: 'var(--adm-gold)' }}>📖</div>
-                  <span style={{ fontWeight: 700, color: '#FFFFFF' }}>Panduan & Fitur</span>
+                  <span style={{ fontWeight: 700, color: 'var(--adm-text-primary)' }}>Panduan & Fitur</span>
                 </div>
-                <span className="badge" style={{ padding: '0.15rem 0.5rem', borderRadius: '99px', fontSize: '0.68rem', background: 'rgba(212,175,55,0.25)', color: '#FDE047', fontWeight: 800, border: '1px solid rgba(212,175,55,0.4)' }}>
+                <span className="badge badge-tier-pro" style={{ padding: '0.15rem 0.5rem', fontSize: '0.68rem', fontWeight: 800 }}>
                   SAAS
                 </span>
               </button>
@@ -2824,7 +2819,7 @@ export default function Dashboard({
               }
             }} 
             className="btn btn-secondary btn-sm"
-            style={{ borderColor: 'rgba(239,68,68,0.4)', color: '#F87171', justifyContent: 'center', width: '100%', marginTop: '0.5rem' }}
+            style={{ borderColor: 'rgba(239,68,68,0.4)', color: 'var(--adm-danger)', justifyContent: 'center', width: '100%', marginTop: '0.5rem' }}
           >
             🚪 Logout / Keluar
           </button>
@@ -2888,15 +2883,16 @@ export default function Dashboard({
             </button>
 
             <button 
-              onClick={() => {
-                const current = document.documentElement.getAttribute('data-theme');
-                document.documentElement.setAttribute('data-theme', current === 'light' ? 'dark' : 'light');
-              }} 
+              type="button"
+              id="themeToggleBtn"
+              onClick={toggleTheme} 
               className="btn btn-secondary btn-sm" 
-              title="Ubah Mode Terang/Gelap"
-              style={{ fontSize: '1.1rem', padding: '0.2rem 0.5rem' }}
+              title={isLight ? 'Ubah ke Mode Gelap' : 'Ubah ke Mode Terang'}
+              aria-label={isLight ? 'Ubah ke Mode Gelap' : 'Ubah ke Mode Terang'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.65rem' }}
             >
-              🌗
+              {isLight ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+              <span className="hidden md:inline">{isLight ? 'Gelap' : 'Terang'}</span>
             </button>
 
             <button 
@@ -2919,8 +2915,8 @@ export default function Dashboard({
             <div id="sec-dashboard" className="admin-section active">
               {/* Hero Banner */}
               <div 
-                className="ecc-card dash-hero-card"
-                style={{ background: 'linear-gradient(135deg, rgba(212,175,55,0.12), rgba(17,24,39,0.95))', border: '1px solid rgba(212,175,55,0.3)', marginBottom: '2rem' }}
+                className="ecc-card dash-hero-card adm-hero-banner"
+                style={{ marginBottom: '2rem' }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
                   <div>
@@ -2996,9 +2992,9 @@ export default function Dashboard({
 
               {/* Monthly Trend Analytics SVG Card */}
               <div 
-                className="ecc-card" 
+                className="ecc-card adm-surface-gradient" 
                 id="dashRevenueChart"
-                style={{ marginTop: '2rem', marginBottom: '2.5rem', background: 'linear-gradient(135deg, rgba(21,29,48,0.9), rgba(11,16,30,0.95))' }}
+                style={{ marginTop: '2rem', marginBottom: '2.5rem' }}
               >
                 <div className="ecc-card-header">
                   <div>
@@ -3027,9 +3023,9 @@ export default function Dashboard({
                           <stop offset="100%" stopColor="#34D399" />
                         </linearGradient>
                       </defs>
-                      <line x1="0" y1="30" x2="600" y2="30" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
-                      <line x1="0" y1="75" x2="600" y2="75" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
-                      <line x1="0" y1="120" x2="600" y2="120" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
+                      <line x1="0" y1="30" x2="600" y2="30" stroke="var(--adm-border)" strokeDasharray="4" />
+                      <line x1="0" y1="75" x2="600" y2="75" stroke="var(--adm-border)" strokeDasharray="4" />
+                      <line x1="0" y1="120" x2="600" y2="120" stroke="var(--adm-border)" strokeDasharray="4" />
 
                       <path d="M 0,110 Q 75,90 150,95 T 300,60 T 450,45 T 600,20 L 600,150 L 0,150 Z" fill="url(#chartGrad)" />
                       <path d="M 0,110 Q 75,90 150,95 T 300,60 T 450,45 T 600,20" fill="none" stroke="url(#lineGrad)" strokeWidth="3" strokeLinecap="round" />
@@ -3056,11 +3052,11 @@ export default function Dashboard({
                     </div>
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Target Tahunan</span>
-                      <div id="dashAnnualTarget" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#34D399' }}>{annualTargetPct}% Tercapai</div>
+                      <div id="dashAnnualTarget" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--adm-success)' }}>{annualTargetPct}% Tercapai</div>
                     </div>
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Lead Time Booking</span>
-                      <div id="dashLeadTime" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#38BDF8' }}>H-30 Hari</div>
+                      <div id="dashLeadTime" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--adm-info)' }}>H-30 Hari</div>
                     </div>
                   </div>
 
@@ -3074,13 +3070,13 @@ export default function Dashboard({
                     </svg>
                     <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', width: '100%', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#D4AF37', fontWeight: 600 }}>Wedding</span> <span>55%</span>
+                        <span style={{ color: 'var(--adm-gold)', fontWeight: 600 }}>Wedding</span> <span>55%</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#3B82F6', fontWeight: 600 }}>Corporate</span> <span>35%</span>
+                        <span style={{ color: 'var(--adm-info)', fontWeight: 600 }}>Corporate</span> <span>35%</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#EC4899', fontWeight: 600 }}>Birthday</span> <span>10%</span>
+                        <span style={{ color: '#DB2777', fontWeight: 600 }}>Birthday</span> <span>10%</span>
                       </div>
                     </div>
                   </div>
@@ -3094,10 +3090,10 @@ export default function Dashboard({
                     </svg>
                     <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', width: '100%', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#D4AF37', fontWeight: 600 }}>Terkunci</span> <span>70%</span>
+                        <span style={{ color: 'var(--adm-gold)', fontWeight: 600 }}>Terkunci</span> <span>70%</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#38BDF8', fontWeight: 600 }}>Tentative</span> <span>30%</span>
+                        <span style={{ color: 'var(--adm-info)', fontWeight: 600 }}>Tentative</span> <span>30%</span>
                       </div>
                     </div>
                   </div>
@@ -3106,19 +3102,19 @@ export default function Dashboard({
 
               {/* Interactive Expense Trend Analytics Card */}
               <div 
-                className="ecc-card" 
+                className="ecc-card adm-danger-banner" 
                 id="dashExpenseChart"
-                style={{ marginBottom: '2.5rem', background: 'linear-gradient(135deg, rgba(30,21,21,0.9), rgba(20,11,11,0.95))', borderColor: 'rgba(239,68,68,0.3)' }}
+                style={{ marginBottom: '2.5rem' }}
               >
                 <div className="ecc-card-header">
                   <div>
-                    <div className="ecc-card-title" style={{ color: '#EF4444' }}>📉 Tren Pengeluaran & Operasional (Q3 - Q4 2026)</div>
+                    <div className="ecc-card-title" style={{ color: 'var(--adm-danger)' }}>📉 Tren Pengeluaran & Operasional (Q3 - Q4 2026)</div>
                     <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', margin: '0.25rem 0 0' }}>
                       Monitoring biaya, logistik panggung, dan operasional MC.
                     </p>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <span className="badge badge-locked" style={{ background: 'rgba(239,68,68,0.1)', color: '#FCA5A5', borderColor: 'rgba(239,68,68,0.3)' }}>
+                    <span className="badge badge-locked">
                       Efisiensi +12% YoY
                     </span>
                   </div>
@@ -3139,9 +3135,9 @@ export default function Dashboard({
                           <stop offset="100%" stopColor="#B91C1C" />
                         </linearGradient>
                       </defs>
-                      <line x1="0" y1="30" x2="600" y2="30" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
-                      <line x1="0" y1="75" x2="600" y2="75" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
-                      <line x1="0" y1="120" x2="600" y2="120" stroke="rgba(255,255,255,0.05)" strokeDasharray="4" />
+                      <line x1="0" y1="30" x2="600" y2="30" stroke="var(--adm-border)" strokeDasharray="4" />
+                      <line x1="0" y1="75" x2="600" y2="75" stroke="var(--adm-border)" strokeDasharray="4" />
+                      <line x1="0" y1="120" x2="600" y2="120" stroke="var(--adm-border)" strokeDasharray="4" />
 
                       <path d="M 0,50 Q 75,70 150,60 T 300,90 T 450,110 T 600,100 L 600,150 L 0,150 Z" fill="url(#chartGradExpense)" />
                       <path d="M 0,50 Q 75,70 150,60 T 300,90 T 450,110 T 600,100" fill="none" stroke="url(#lineGradExpense)" strokeWidth="3" strokeLinecap="round" />
@@ -3164,7 +3160,7 @@ export default function Dashboard({
                   <div className="dash-grid-highlights expense-border">
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>RATA-RATA BIAYA</span>
-                      <div id="dashAvgExpense" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#EF4444' }}>Rp 850.000</div>
+                      <div id="dashAvgExpense" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--adm-danger)' }}>Rp 850.000</div>
                     </div>
                     <div>
                       <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Batas Anggaran</span>
@@ -3186,13 +3182,13 @@ export default function Dashboard({
                     </svg>
                     <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', width: '100%', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#EF4444', fontWeight: 600 }}>Kru & Asisten</span> <span>60%</span>
+                        <span style={{ color: 'var(--adm-danger)', fontWeight: 600 }}>Kru & Asisten</span> <span>60%</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#F59E0B', fontWeight: 600 }}>Transportasi</span> <span>30%</span>
+                        <span style={{ color: 'var(--adm-gold)', fontWeight: 600 }}>Transportasi</span> <span>30%</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span style={{ color: '#3B82F6', fontWeight: 600 }}>Dry Cleaning</span> <span>10%</span>
+                        <span style={{ color: 'var(--adm-info)', fontWeight: 600 }}>Dry Cleaning</span> <span>10%</span>
                       </div>
                     </div>
                   </div>
@@ -3242,7 +3238,7 @@ export default function Dashboard({
                 style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: '1.75rem', marginBottom: '2.5rem' }}
               >
                 {filteredDashEvents.length === 0 ? (
-                  <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--adm-text-muted)', padding: '3rem 1rem', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--adm-radius-md)', border: '1px dashed var(--adm-border)', fontSize: '0.95rem' }}>
+                  <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: 'var(--adm-text-muted)', padding: '3rem 1rem', background: 'var(--adm-bg-subtle)', borderRadius: 'var(--adm-radius-md)', border: '1px dashed var(--adm-border)', fontSize: '0.95rem' }}>
                     Tidak ada acara dengan status ini di database.
                   </div>
                 ) : (
@@ -3255,7 +3251,7 @@ export default function Dashboard({
                     let badgeIcon = '📝';
                     let badgeText = ev.status || 'Review';
                     let progressColor = 'linear-gradient(90deg, #38BDF8, #818CF8)';
-                    let pctColor = '#38BDF8';
+                    let pctColor = 'var(--adm-info)';
 
                     if (isLocked) {
                       badgeClass = 'badge-locked';
@@ -3268,13 +3264,13 @@ export default function Dashboard({
                       badgeIcon = '⏳';
                       badgeText = 'Tentative';
                       progressColor = 'linear-gradient(90deg, #F59E0B, #FBBF24)';
-                      pctColor = '#FBBF24';
+                      pctColor = 'var(--adm-warning)';
                     } else if (isCompleted) {
                       badgeClass = 'badge-available';
                       badgeIcon = '✓';
                       badgeText = 'Selesai';
                       progressColor = 'linear-gradient(90deg, #10B981, #059669)';
-                      pctColor = '#10B981';
+                      pctColor = 'var(--adm-success)';
                     }
 
                     const checklistPct = isLocked ? 80 : (isTentative ? 40 : 20);
@@ -3298,7 +3294,7 @@ export default function Dashboard({
                           <div style={{ fontSize: '0.88rem', color: 'var(--adm-text-secondary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <span>📍</span> <span>{ev.venue || ev.lokasi || 'Lokasi Belum Ditentukan'}</span>
                           </div>
-                          <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.75rem 1rem', borderRadius: 'var(--adm-radius-sm)', fontSize: '0.85rem', marginBottom: '1.25rem', border: '1px solid var(--adm-border)' }}>
+                          <div style={{ background: 'var(--adm-bg-subtle)', padding: '0.75rem 1rem', borderRadius: 'var(--adm-radius-sm)', fontSize: '0.85rem', marginBottom: '1.25rem', border: '1px solid var(--adm-border)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                               <span style={{ color: 'var(--adm-text-muted)' }}>Klien PIC:</span>
                               <strong>{ev.pic || 'Belum Ada PIC'}</strong>
@@ -3313,7 +3309,7 @@ export default function Dashboard({
                               <span>Kesiapan Acara (Checklist)</span>
                               <span style={{ color: pctColor, fontWeight: 700 }}>{checklistPct}%</span>
                             </div>
-                            <div className="checklist-progress-bar" style={{ margin: 0, background: 'rgba(255,255,255,0.08)' }}>
+                            <div className="checklist-progress-bar" style={{ margin: 0, background: 'var(--adm-border)' }}>
                               <div className="checklist-progress-fill" style={{ width: `${checklistPct}%`, background: progressColor }} />
                             </div>
                           </div>
@@ -3373,7 +3369,7 @@ export default function Dashboard({
                         style={{
                           padding: '0.9rem',
                           borderRadius: '12px',
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'var(--adm-bg-subtle)',
                           border: '1px solid var(--adm-border)',
                           cursor: 'pointer',
                         }}
@@ -3388,15 +3384,15 @@ export default function Dashboard({
                               <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>{c.phone || '-'}</div>
                             </div>
                           </div>
-                          <span className="badge" style={{ background: 'rgba(59,130,246,0.12)', color: '#60A5FA', border: '1px solid rgba(59,130,246,0.3)', flexShrink: 0 }}>
+                          <span className="badge badge-review" style={{ flexShrink: 0 }}>
                             {c.category}
                           </span>
                         </div>
                         <div style={{ fontSize: '0.82rem', color: 'var(--adm-text-secondary)', marginBottom: '0.5rem' }}>
-                          <div style={{ fontWeight: 600, color: '#F8FAFC' }}>{c.eventName}</div>
+                          <div style={{ fontWeight: 600, color: 'var(--adm-text-primary)' }}>{c.eventName}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)' }}>{c.date} • {c.clientCategory || 'REGULAR'}</div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.5rem', borderTop: '1px solid var(--adm-border)' }}>
                           <span style={{ fontWeight: 800, color: 'var(--adm-gold)', fontSize: '0.88rem' }}>{formatRupiah(c.contractValue)}</span>
                           <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                             <span className={`badge ${c.paymentStatus.includes('LUNAS') ? 'badge-available' : c.paymentStatus.includes('DP') ? 'badge-tentative' : 'badge-review'}`}>
@@ -3456,7 +3452,7 @@ export default function Dashboard({
                               </div>
                             </td>
                             <td>
-                              <span className="badge" style={{ background: 'rgba(59,130,246,0.12)', color: '#60A5FA', border: '1px solid rgba(59,130,246,0.3)' }}>
+                              <span className="badge" style={{ background: 'var(--adm-info-bg)', color: 'var(--adm-info)', border: '1px solid rgba(59,130,246,0.3)' }}>
                                 {c.category}
                               </span>
                             </td>
@@ -3596,11 +3592,11 @@ export default function Dashboard({
                     <span className="stat-metric-label">Pelanggan Belum Lunas</span>
                     <div className="stat-metric-icon">⚠️</div>
                   </div>
-                  <div className="stat-metric-val" style={{ color: '#F87171' }}>
+                  <div className="stat-metric-val" style={{ color: 'var(--adm-danger)' }}>
                     {crmBelumLunas} Klien
                   </div>
                   <div className="stat-metric-foot">
-                    <span style={{ color: '#F87171', fontWeight: 700 }}>Perlu Follow-Up</span>
+                    <span style={{ color: 'var(--adm-danger)', fontWeight: 700 }}>Perlu Follow-Up</span>
                     <span>Status Pembayaran</span>
                   </div>
                 </div>
@@ -3610,11 +3606,11 @@ export default function Dashboard({
                     <span className="stat-metric-label">Total Nilai Kontrak (LTV)</span>
                     <div className="stat-metric-icon">💎</div>
                   </div>
-                  <div className="stat-metric-val" style={{ color: '#A78BFA' }}>
+                  <div className="stat-metric-val" style={{ color: 'var(--adm-purple)' }}>
                     {formatRupiah(crmTotalLtv)}
                   </div>
                   <div className="stat-metric-foot">
-                    <span style={{ color: '#A78BFA', fontWeight: 700 }}>Akumulasi LTV</span>
+                    <span style={{ color: 'var(--adm-purple)', fontWeight: 700 }}>Akumulasi LTV</span>
                     <span>Total Keseluruhan</span>
                   </div>
                 </div>
@@ -3676,7 +3672,7 @@ export default function Dashboard({
                       <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span
                           style={{
-                            color: p.color,
+                            color: 'var(--adm-text-primary)',
                             fontWeight: 600,
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
@@ -3685,7 +3681,7 @@ export default function Dashboard({
                           }}
                           title={p.name}
                         >
-                          ● {p.name}
+                          <span style={{ color: p.color }}>●</span> {p.name}
                         </span>
                         <span style={{ fontWeight: 700 }}>
                           {p.val}{' '}
@@ -3745,7 +3741,7 @@ export default function Dashboard({
                       <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span
                           style={{
-                            color: p.color,
+                            color: 'var(--adm-text-primary)',
                             fontWeight: 600,
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
@@ -3754,7 +3750,7 @@ export default function Dashboard({
                           }}
                           title={p.name}
                         >
-                          ● {p.name}
+                          <span style={{ color: p.color }}>●</span> {p.name}
                         </span>
                         <span style={{ fontWeight: 700 }}>
                           {p.val}{' '}
@@ -3781,14 +3777,14 @@ export default function Dashboard({
                       placeholder="Cari nama, WA, email, acara..."
                       value={custSearch}
                       onChange={(e) => setCustSearch(e.target.value)}
-                      style={{ width: '220px', maxWidth: '100%', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: 'var(--adm-radius-md)', color: '#FFF' }}
+                      style={{ width: '220px', maxWidth: '100%', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: 'var(--adm-radius-md)', color: 'var(--adm-text-primary)' }}
                     />
 
                     <select 
                       className="form-select"
                       value={custCategoryFilter}
                       onChange={(e) => setCustCategoryFilter(e.target.value)}
-                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(212,175,55,0.35)', borderRadius: 'var(--adm-radius-md)', color: '#E2E8F0', cursor: 'pointer', fontWeight: 600 }}
+                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(212,175,55,0.35)', borderRadius: 'var(--adm-radius-md)', color: 'var(--adm-text-primary)', cursor: 'pointer', fontWeight: 600 }}
                     >
                       <option value="all">📁 Semua Kategori Acara</option>
                       {eventCategories.map((c, i) => (
@@ -3800,7 +3796,7 @@ export default function Dashboard({
                       className="form-select"
                       value={custClientCategoryFilter}
                       onChange={(e) => setCustClientCategoryFilter(e.target.value)}
-                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(139,92,246,0.35)', borderRadius: 'var(--adm-radius-md)', color: '#E2E8F0', cursor: 'pointer', fontWeight: 600 }}
+                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(139,92,246,0.35)', borderRadius: 'var(--adm-radius-md)', color: 'var(--adm-text-primary)', cursor: 'pointer', fontWeight: 600 }}
                     >
                       <option value="all">👥 Semua Kategori Klien</option>
                       {clientCategories.map((c, i) => (
@@ -3812,7 +3808,7 @@ export default function Dashboard({
                       className="form-select"
                       value={custPaymentFilter}
                       onChange={(e) => setCustPaymentFilter(e.target.value)}
-                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: 'var(--adm-radius-md)', color: '#E2E8F0', cursor: 'pointer', fontWeight: 600 }}
+                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: 'var(--adm-radius-md)', color: 'var(--adm-text-primary)', cursor: 'pointer', fontWeight: 600 }}
                     >
                       <option value="all">Semua Status Bayar</option>
                       <option value="Lunas">Lunas / 100%</option>
@@ -3825,7 +3821,7 @@ export default function Dashboard({
                       className="form-select"
                       value={custCalendarFilter}
                       onChange={(e) => setCustCalendarFilter(e.target.value)}
-                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: 'var(--adm-radius-md)', color: '#E2E8F0', cursor: 'pointer', fontWeight: 600 }}
+                      style={{ width: 'auto', flex: '0 1 auto', padding: '0.45rem 0.85rem', fontSize: '0.85rem', background: 'var(--adm-bg-surface)', border: '1px solid rgba(245, 158, 11, 0.35)', borderRadius: 'var(--adm-radius-md)', color: 'var(--adm-text-primary)', cursor: 'pointer', fontWeight: 600 }}
                     >
                       <option value="all">Semua Kalender</option>
                       <option value="Terkunci">Terkunci</option>
@@ -3849,7 +3845,7 @@ export default function Dashboard({
                           padding: '0.9rem',
                           borderRadius: '10px',
                           border: '1px solid var(--adm-border)',
-                          background: 'rgba(255,255,255,0.02)',
+                          background: 'var(--adm-bg-subtle)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '0.55rem',
@@ -3857,19 +3853,19 @@ export default function Dashboard({
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.95rem' }}>{cust.name}</div>
+                            <div style={{ fontWeight: 800, color: 'var(--adm-text-primary)', fontSize: '0.95rem' }}>{cust.name}</div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)' }}>{cust.eventName || '-'} • {cust.date || '-'}</div>
                           </div>
                           <span className="badge" style={{ fontSize: '0.7rem', flexShrink: 0 }}>{cust.calendarStatus}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
-                          <span style={{ color: '#34D399', fontWeight: 800 }}>{formatRupiah(cust.rawPrice || 0)}</span>
+                          <span style={{ color: 'var(--adm-success)', fontWeight: 800 }}>{formatRupiah(cust.rawPrice || 0)}</span>
                           <span style={{ color: 'var(--adm-text-muted)', fontSize: '0.75rem' }}>{cust.paymentStatus}</span>
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid var(--adm-border)' }}>
                           <button
                             className="btn btn-secondary btn-sm"
-                            style={{ flex: '1 1 28%', fontSize: '0.75rem', color: '#34D399', borderColor: 'rgba(52,211,153,0.3)' }}
+                            style={{ flex: '1 1 28%', fontSize: '0.75rem', color: 'var(--adm-success)', borderColor: 'rgba(16,185,129,0.35)' }}
                             onClick={() => {
                               setSelectedWaClient(cust);
                               if (waTemplates.length > 0) {
@@ -3910,7 +3906,7 @@ export default function Dashboard({
                           </button>
                           <button
                             className="btn btn-secondary btn-sm"
-                            style={{ flex: '1 1 35%', fontSize: '0.75rem', color: '#F87171', borderColor: 'rgba(248,113,113,0.3)' }}
+                            style={{ flex: '1 1 35%', fontSize: '0.75rem', color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)' }}
                             onClick={() => handleDeleteCustomer(cust)}
                           >
                             🗑️ Hapus
@@ -3947,7 +3943,7 @@ export default function Dashboard({
                         filteredCustomers.map((cust) => {
                           const initials = cust.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
                           return (
-                            <tr key={cust.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', transition: 'background 0.2s' }}>
+                            <tr key={cust.id} style={{ borderBottom: '1px solid var(--adm-border)', transition: 'background 0.2s' }}>
                               {/* Klien & Kontak */}
                               <td style={{ padding: '1rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -3969,7 +3965,7 @@ export default function Dashboard({
                                     {initials}
                                   </div>
                                   <div>
-                                    <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>{cust.name}</div>
+                                    <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>{cust.name}</div>
                                     <a 
                                       href={`https://wa.me/${cust.phone.replace(/[^0-9]/g, '')}`} 
                                       target="_blank" 
@@ -3985,17 +3981,11 @@ export default function Dashboard({
                               {/* Kategori Acara */}
                               <td style={{ padding: '1rem' }}>
                                 <span 
+                                  className="badge badge-review"
                                   style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.3rem',
-                                    padding: '0.25rem 0.6rem',
                                     borderRadius: '6px',
                                     fontSize: '0.72rem',
                                     fontWeight: 700,
-                                    background: 'rgba(59, 130, 246, 0.15)',
-                                    color: '#60A5FA',
-                                    border: '1px solid rgba(59, 130, 246, 0.3)'
                                   }}
                                 >
                                   {(() => {
@@ -4016,9 +4006,9 @@ export default function Dashboard({
                                     borderRadius: '6px',
                                     fontSize: '0.72rem',
                                     fontWeight: 700,
-                                    background: cust.clientCategory?.toUpperCase() === 'VIP' ? 'rgba(212, 175, 55, 0.15)' : 'rgba(255, 255, 255, 0.08)',
-                                    color: cust.clientCategory?.toUpperCase() === 'VIP' ? 'var(--adm-gold)' : '#CBD5E1',
-                                    border: cust.clientCategory?.toUpperCase() === 'VIP' ? '1px solid rgba(212, 175, 55, 0.35)' : '1px solid rgba(255, 255, 255, 0.15)'
+                                    background: cust.clientCategory?.toUpperCase() === 'VIP' ? 'var(--adm-gold-glow)' : 'var(--adm-bg-subtle)',
+                                    color: cust.clientCategory?.toUpperCase() === 'VIP' ? 'var(--adm-gold)' : 'var(--adm-text-secondary)',
+                                    border: cust.clientCategory?.toUpperCase() === 'VIP' ? '1px solid var(--adm-border-focus)' : '1px solid var(--adm-border)'
                                   }}
                                 >
                                   {(() => {
@@ -4030,7 +4020,7 @@ export default function Dashboard({
 
                               {/* Acara Terkait & Tanggal */}
                               <td style={{ padding: '1rem' }}>
-                                <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.85rem' }}>{cust.eventName}</div>
+                                <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.85rem' }}>{cust.eventName}</div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>
                                   <span>📅 {cust.eventDate}</span>
                                   <span>•</span>
@@ -4040,7 +4030,7 @@ export default function Dashboard({
 
                               {/* Nilai Kontrak */}
                               <td style={{ padding: '1rem' }}>
-                                <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.9rem' }}>
+                                <div style={{ fontWeight: 800, color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>
                                   {formatRupiah(cust.contractValue)}
                                 </div>
                               </td>
@@ -4055,15 +4045,15 @@ export default function Dashboard({
                                     fontSize: '0.72rem',
                                     fontWeight: 800,
                                     background: cust.paymentStatus === 'LUNAS 100%' 
-                                      ? 'rgba(16, 185, 129, 0.18)' 
+                                      ? 'var(--adm-success-bg)' 
                                       : cust.paymentStatus === 'DP 50%' 
-                                      ? 'rgba(20, 184, 166, 0.18)' 
-                                      : 'rgba(245, 158, 11, 0.18)',
+                                      ? 'var(--adm-info-bg)' 
+                                      : 'var(--adm-warning-bg)',
                                     color: cust.paymentStatus === 'LUNAS 100%' 
-                                      ? '#34D399' 
+                                      ? 'var(--adm-success)' 
                                       : cust.paymentStatus === 'DP 50%' 
-                                      ? '#2DD4BF' 
-                                      : '#FBBF24',
+                                      ? 'var(--adm-info)' 
+                                      : 'var(--adm-warning)',
                                     border: '1px solid currentColor'
                                   }}
                                 >
@@ -4081,11 +4071,11 @@ export default function Dashboard({
                                     fontSize: '0.72rem',
                                     fontWeight: 800,
                                     background: cust.calendarStatus === 'TERKUNCI' 
-                                      ? 'rgba(239, 68, 68, 0.18)' 
-                                      : 'rgba(245, 158, 11, 0.18)',
+                                      ? 'var(--adm-danger-bg)' 
+                                      : 'var(--adm-warning-bg)',
                                     color: cust.calendarStatus === 'TERKUNCI' 
-                                      ? '#F87171' 
-                                      : '#FBBF24',
+                                      ? 'var(--adm-danger)' 
+                                      : 'var(--adm-warning)',
                                     border: '1px solid currentColor'
                                   }}
                                 >
@@ -4110,7 +4100,7 @@ export default function Dashboard({
                                       setIsWaModalOpen(true);
                                     }}
                                     title="Pilih Template WA & Kirim Pesan"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: '#34D399', borderColor: 'rgba(52, 211, 153, 0.3)', fontWeight: 700 }}
+                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', color: 'var(--adm-success)', borderColor: 'rgba(16, 185, 129, 0.35)', fontWeight: 700 }}
                                   >
                                     💬 WA
                                   </button>
@@ -4158,7 +4148,7 @@ export default function Dashboard({
                                     className="btn btn-secondary btn-sm"
                                     onClick={() => handleDeleteCustomer(cust)}
                                     title="Hapus Klien"
-                                    style={{ padding: '0.25rem 0.45rem', fontSize: '0.75rem', color: '#F87171' }}
+                                    style={{ padding: '0.25rem 0.45rem', fontSize: '0.75rem', color: 'var(--adm-danger)' }}
                                   >
                                     🗑️
                                   </button>
@@ -4195,7 +4185,7 @@ export default function Dashboard({
               {/* Command Center Top Header Bar (100% Parity Luxury ECC Header) */}
               {activeEvent && (
                 <div
-                  className="ecc-header ecc-card"
+                  className="ecc-header ecc-card adm-ecc-header-card"
                   style={{
                     marginBottom: '2.5rem',
                     alignItems: 'flex-start',
@@ -4203,11 +4193,8 @@ export default function Dashboard({
                     flexWrap: 'wrap',
                     gap: '1.5rem',
                     justifyContent: 'space-between',
-                    background: 'linear-gradient(135deg, rgba(30,41,59,0.9) 0%, rgba(15,23,42,0.95) 100%)',
-                    border: '1px solid rgba(212,175,55,0.15)',
                     padding: 'clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 2.5rem)',
                     borderRadius: '18px',
-                    boxShadow: '0 15px 45px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)',
                   }}
                 >
                   <div className="ecc-title-group" style={{ flex: 1, minWidth: 0, width: '100%' }}>
@@ -4228,16 +4215,14 @@ export default function Dashboard({
                       </span>
                       <span
                         id="ccEventIdDisplay"
+                        className="adm-ecc-pill-box"
                         style={{
                           color: 'var(--adm-text-muted)',
                           fontSize: '0.85rem',
                           fontFamily: 'var(--font-mono)',
                           fontWeight: 800,
-                          background: 'rgba(0,0,0,0.4)',
                           padding: '0.4rem 1rem',
                           borderRadius: '8px',
-                          border: '1px solid rgba(255,255,255,0.1)',
-                          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.5)',
                         }}
                       >
                         Event_ID #{activeEvent.id}
@@ -4247,8 +4232,8 @@ export default function Dashboard({
                         value={selectedEventId}
                         onChange={(e) => onSelectEvent(Number(e.target.value))}
                         style={{
-                          background: 'rgba(0,0,0,0.5)',
-                          border: '1px solid rgba(212,175,55,0.3)',
+                          background: 'var(--adm-bg-surface)',
+                          border: '1px solid var(--adm-border)',
                           borderRadius: '8px',
                           padding: '0.35rem 0.75rem',
                           color: 'var(--adm-gold)',
@@ -4264,7 +4249,7 @@ export default function Dashboard({
                         title="Pilih Acara yang Sedang Dikelola"
                       >
                         {events.map((ev) => (
-                          <option key={ev.id} value={ev.id} style={{ background: '#0F172A', color: '#FFF' }}>
+                          <option key={ev.id} value={ev.id} style={{ background: 'var(--adm-bg-surface)', color: 'var(--adm-text-primary)' }}>
                             #{ev.id} • {ev.title || ev.nama_acara} ({ev.date})
                           </option>
                         ))}
@@ -4273,14 +4258,13 @@ export default function Dashboard({
 
                     <h1
                       id="ccEventTitle"
+                      className="adm-ecc-title"
                       style={{
                         fontSize: 'clamp(1.4rem, 5vw, 2.8rem)',
                         fontWeight: 900,
                         margin: '0 0 1.5rem 0',
-                        color: '#F8FAFC',
                         letterSpacing: '-0.03em',
                         lineHeight: 1.1,
-                        textShadow: '0 4px 12px rgba(0,0,0,0.8)',
                       }}
                     >
                       {activeEvent.title || activeEvent.nama_acara || 'Wedding Reception Farhan & Natasha'}
@@ -4302,15 +4286,14 @@ export default function Dashboard({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.6rem',
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'var(--adm-bg-subtle)',
                           padding: '0.6rem 1rem',
                           borderRadius: '10px',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          backdropFilter: 'blur(4px)',
+                          border: '1px solid var(--adm-border)',
                         }}
                       >
                         <span style={{ color: 'var(--adm-gold)' }}>📅</span>
-                        <span id="ccEventMetaDate" style={{ color: '#E2E8F0', fontWeight: 600, fontSize: '0.9rem' }}>
+                        <span id="ccEventMetaDate" style={{ color: 'var(--adm-text-primary)', fontWeight: 600, fontSize: '0.9rem' }}>
                           {activeEvent.date}
                         </span>
                       </div>
@@ -4319,15 +4302,14 @@ export default function Dashboard({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.6rem',
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'var(--adm-bg-subtle)',
                           padding: '0.6rem 1rem',
                           borderRadius: '10px',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          backdropFilter: 'blur(4px)',
+                          border: '1px solid var(--adm-border)',
                         }}
                       >
-                        <span style={{ color: '#38BDF8' }}>⏰</span>
-                        <span id="ccEventMetaTime" style={{ color: '#E2E8F0', fontWeight: 600, fontSize: '0.9rem' }}>
+                        <span style={{ color: 'var(--adm-info)' }}>⏰</span>
+                        <span id="ccEventMetaTime" style={{ color: 'var(--adm-text-primary)', fontWeight: 600, fontSize: '0.9rem' }}>
                           {activeEvent.time || '18:00 - 21:00 WIB'}
                         </span>
                       </div>
@@ -4336,15 +4318,14 @@ export default function Dashboard({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.6rem',
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'var(--adm-bg-subtle)',
                           padding: '0.6rem 1rem',
                           borderRadius: '10px',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          backdropFilter: 'blur(4px)',
+                          border: '1px solid var(--adm-border)',
                         }}
                       >
-                        <span style={{ color: '#10B981' }}>📍</span>
-                        <span id="ccEventMetaVenue" style={{ color: '#E2E8F0', fontWeight: 600, fontSize: '0.9rem' }}>
+                        <span style={{ color: 'var(--adm-success)' }}>📍</span>
+                        <span id="ccEventMetaVenue" style={{ color: 'var(--adm-text-primary)', fontWeight: 600, fontSize: '0.9rem' }}>
                           {activeEvent.venue || activeEvent.lokasi || 'Grand Ballroom Hotel Mulia Senayan'}
                         </span>
                       </div>
@@ -4353,15 +4334,14 @@ export default function Dashboard({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.6rem',
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'var(--adm-bg-subtle)',
                           padding: '0.6rem 1rem',
                           borderRadius: '10px',
-                          border: '1px solid rgba(255,255,255,0.04)',
-                          backdropFilter: 'blur(4px)',
+                          border: '1px solid var(--adm-border)',
                         }}
                       >
-                        <span style={{ color: '#F472B6' }}>👤</span>
-                        <span id="ccEventMetaPic" style={{ color: '#E2E8F0', fontWeight: 600, fontSize: '0.9rem' }}>
+                        <span style={{ color: '#DB2777' }}>👤</span>
+                        <span id="ccEventMetaPic" style={{ color: 'var(--adm-text-primary)', fontWeight: 600, fontSize: '0.9rem' }}>
                           PIC: {activeEvent.pic || 'Farhan'} ({activeEvent.phone || '081122334455'})
                         </span>
                       </div>
@@ -4385,8 +4365,8 @@ export default function Dashboard({
                     {/* Row 1: Status & Hapus */}
                     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', width: '100%', maxWidth: '100%', justifyContent: 'space-between' }}>
                       <div
+                        className="adm-ecc-pill-box"
                         style={{
-                          background: 'rgba(0,0,0,0.5)',
                           padding: '0.25rem',
                           borderRadius: '12px',
                           display: 'flex',
@@ -4394,8 +4374,6 @@ export default function Dashboard({
                           flex: '1 1 200px',
                           minWidth: 0,
                           maxWidth: '100%',
-                          border: '1px solid rgba(255,255,255,0.15)',
-                          boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.6)',
                         }}
                       >
                         <span
@@ -4426,19 +4404,19 @@ export default function Dashboard({
                             cursor: 'pointer',
                           }}
                         >
-                          <option value="Review" style={{ background: '#0F172A', color: '#FFF' }}>Review</option>
-                          <option value="Tentative" style={{ background: '#0F172A', color: '#FFF' }}>Tentative</option>
-                          <option value="Terkunci" style={{ background: '#0F172A', color: '#D4AF37' }}>Terkunci (DP Paid)</option>
-                          <option value="Selesai" style={{ background: '#0F172A', color: '#10B981' }}>Selesai</option>
+                          <option value="Review" style={{ background: 'var(--adm-bg-surface)', color: 'var(--adm-text-primary)' }}>Review</option>
+                          <option value="Tentative" style={{ background: 'var(--adm-bg-surface)', color: 'var(--adm-text-primary)' }}>Tentative</option>
+                          <option value="Terkunci" style={{ background: 'var(--adm-bg-surface)', color: 'var(--adm-gold)' }}>Terkunci (DP Paid)</option>
+                          <option value="Selesai" style={{ background: 'var(--adm-bg-surface)', color: 'var(--adm-success)' }}>Selesai</option>
                         </select>
                       </div>
                       <button
                         className="btn btn-secondary btn-sm"
                         onClick={() => handleDeleteEvent(activeEvent.id)}
                         style={{
-                          color: '#FCA5A5',
-                          background: 'rgba(239,68,68,0.15)',
-                          borderColor: 'rgba(239,68,68,0.4)',
+                          color: 'var(--adm-danger)',
+                          background: 'var(--adm-danger-bg)',
+                          borderColor: 'rgba(239,68,68,0.35)',
                           padding: '0.6rem',
                           borderRadius: '12px',
                         }}
@@ -4482,8 +4460,8 @@ export default function Dashboard({
                           fontSize: '0.8rem',
                           fontWeight: 800,
                           borderRadius: '10px',
-                          borderColor: 'rgba(255,255,255,0.25)',
-                          background: 'rgba(255,255,255,0.06)',
+                          borderColor: 'var(--adm-border)',
+                          background: 'var(--adm-bg-subtle)',
                           textDecoration: 'none',
                         }}
                         title="Layar Khusus Operator Suara/DJ"
@@ -4622,8 +4600,8 @@ export default function Dashboard({
                   <div className="grid-2col" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem' }}>
                     {/* Profil Klien & Detail Booking */}
                     <div className="ecc-card">
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
-                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>Profil Klien & Detail Booking</div>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>Profil Klien & Detail Booking</div>
                         <span className="badge badge-locked" id="eccClientBadge" style={{ textTransform: 'uppercase', fontSize: '0.75rem' }}>
                           DP DIBAYAR
                         </span>
@@ -4665,7 +4643,7 @@ export default function Dashboard({
                           display: 'grid',
                           gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
                           gap: '0.75rem',
-                          background: 'rgba(255,255,255,0.02)',
+                          background: 'var(--adm-bg-subtle)',
                           padding: '1rem',
                           borderRadius: '8px',
                           border: '1px solid var(--adm-border)',
@@ -4682,7 +4660,7 @@ export default function Dashboard({
                         </div>
                         <div>
                           <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', display: 'block' }}>Nilai Kontrak:</span>
-                          <strong style={{ fontSize: '0.85rem', color: '#34D399' }} id="eccClientPrice">{activeEvent.price || formatRupiah(activeEvent.rawPrice || 16645000)}</strong>
+                          <strong style={{ fontSize: '0.85rem', color: 'var(--adm-success)' }} id="eccClientPrice">{activeEvent.price || formatRupiah(activeEvent.rawPrice || 16645000)}</strong>
                         </div>
                         <div>
                           <span style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', display: 'block' }}>Durasi Panggung:</span>
@@ -4701,7 +4679,7 @@ export default function Dashboard({
                           rel="noreferrer"
                           className="btn btn-secondary btn-sm"
                           id="eccClientWaBtn"
-                          style={{ color: '#22C55E', borderColor: 'rgba(34,197,94,0.4)', textDecoration: 'none' }}
+                          style={{ color: 'var(--adm-success)', borderColor: 'rgba(16,185,129,0.4)', textDecoration: 'none' }}
                         >
                           💬 Chat WA Langsung
                         </a>
@@ -4726,8 +4704,8 @@ export default function Dashboard({
 
                     {/* Sticky Notes & VIP Info */}
                     <div className="ecc-card" style={{ borderLeft: '4px solid var(--adm-gold)' }}>
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
-                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>Sticky Notes & VIP Info</div>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>Sticky Notes & VIP Info</div>
                         <span className="badge badge-locked" style={{ background: 'rgba(212,175,55,0.15)', color: 'var(--adm-gold)' }}>
                           Prioritas Tinggi
                         </span>
@@ -4754,7 +4732,7 @@ export default function Dashboard({
                       </div>
 
                       {/* Protokol Nama & Gelar Tamu VIP */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '0.85rem 1rem' }}>
+                      <div style={{ background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '0.85rem 1rem' }}>
                         <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--adm-gold)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span>Protokol Nama & Gelar Tamu VIP</span>
                           <button
@@ -4789,9 +4767,9 @@ export default function Dashboard({
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.83rem' }} id="eccVipProtocolList">
                           {eccVipProtocols.map((vip, vIdx) => (
-                            <div key={vIdx} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: vIdx < eccVipProtocols.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none', paddingBottom: '0.3rem' }}>
+                            <div key={vIdx} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: vIdx < eccVipProtocols.length - 1 ? '1px solid var(--adm-border)' : 'none', paddingBottom: '0.3rem' }}>
                               <span style={{ color: 'var(--adm-text-muted)' }}>{vip.role}</span>
-                              <strong style={{ color: '#F8FAFC' }}>{vip.name}</strong>
+                              <strong style={{ color: 'var(--adm-text-primary)' }}>{vip.name}</strong>
                             </div>
                           ))}
                         </div>
@@ -4803,14 +4781,14 @@ export default function Dashboard({
                   <div className="grid-2col" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem' }}>
                     {/* Checklist Kesiapan MC Panggung */}
                     <div className="ecc-card">
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
-                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>Checklist Kesiapan MC Panggung</div>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>Checklist Kesiapan MC Panggung</div>
                         <span className="badge badge-available" id="adminChkCount">
                           {eccChecklist.filter(c => c.done).length}/{eccChecklist.length} Selesai ({Math.round((eccChecklist.filter(c => c.done).length / (eccChecklist.length || 1)) * 100)}%)
                         </span>
                       </div>
 
-                      <div className="checklist-progress-bar" style={{ marginBottom: '1rem', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
+                      <div className="checklist-progress-bar" style={{ marginBottom: '1rem', height: '8px', background: 'var(--adm-bg-inset)', borderRadius: '4px', overflow: 'hidden' }}>
                         <div
                           className="checklist-progress-fill"
                           id="adminChkBar"
@@ -4825,7 +4803,7 @@ export default function Dashboard({
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }} id="adminChkList">
                         {eccChecklist.map((item, cIdx) => (
-                          <label key={cIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer', fontSize: '0.88rem', color: item.done ? 'var(--adm-text-muted)' : '#FFF', textDecoration: item.done ? 'line-through' : 'none' }}>
+                          <label key={cIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', cursor: 'pointer', fontSize: '0.88rem', color: item.done ? 'var(--adm-text-muted)' : 'var(--adm-text-primary)', textDecoration: item.done ? 'line-through' : 'none' }}>
                             <input
                               type="checkbox"
                               checked={item.done}
@@ -4858,7 +4836,7 @@ export default function Dashboard({
                           placeholder="+ Tambah tugas persiapan baru..."
                           value={newChecklistText}
                           onChange={(e) => setNewChecklistText(e.target.value)}
-                          style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', flex: 1, background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: '#FFF' }}
+                          style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', flex: 1, background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: 'var(--adm-text-primary)' }}
                         />
                         <button type="submit" className="btn btn-secondary btn-sm">Tambah</button>
                       </form>
@@ -4866,8 +4844,8 @@ export default function Dashboard({
 
                     {/* WhatsApp Automation Gateway */}
                     <div className="ecc-card">
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
-                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>WhatsApp Automation Gateway</div>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>WhatsApp Automation Gateway</div>
                         <span className="badge badge-review">Kirim Pesan Otomatis</span>
                       </div>
                       <div className="wa-automation-list" id="ccWaAutomationList" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -4877,9 +4855,9 @@ export default function Dashboard({
                           { title: 'Pemberitahuan Pelunasan H-3', desc: 'Instruksi transfer sisa 50% pelunasan kontrak', tag: 'Billing' },
                           { title: 'Ucapan Terima Kasih & Review Acara', desc: 'Kirim link formulir ulasan bintang 5 pasca acara', tag: 'Post-Event' },
                         ].map((wa, wIdx) => (
-                          <div key={wIdx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
+                          <div key={wIdx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
                             <div>
-                              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#FFF' }}>{wa.title}</div>
+                              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--adm-text-primary)' }}>{wa.title}</div>
                               <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)' }}>{wa.desc}</div>
                             </div>
                             <button
@@ -4889,7 +4867,7 @@ export default function Dashboard({
                                 const msg = encodeURIComponent(`Halo ${activeEvent.pic || 'Kak'}, ini dari Manajemen MC Arkanza terkait acara "${activeEvent.title}". ${wa.desc}. Terima kasih!`);
                                 window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
                               }}
-                              style={{ color: '#22C55E', borderColor: 'rgba(34,197,94,0.3)', fontSize: '0.75rem' }}
+                              style={{ color: 'var(--adm-success)', borderColor: 'rgba(16,185,129,0.35)', fontSize: '0.75rem' }}
                             >
                               Kirim WA ↗
                             </button>
@@ -4901,8 +4879,8 @@ export default function Dashboard({
 
                   {/* Row 3: Wardrobe Assigned to Event */}
                   <div className="ecc-card">
-                    <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
-                      <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF' }}>Wardrobe Assigned to Event</div>
+                    <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
+                      <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-text-primary)' }}>Wardrobe Assigned to Event</div>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -4923,7 +4901,7 @@ export default function Dashboard({
                       const displayStatus = assignedItem?.status || (assignedItem ? 'Siap Pakai' : '');
                       const displayColor = assignedItem?.colorHex || '#D4AF37';
                       return (
-                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem', padding: '0.75rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem', padding: '0.75rem', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
                           {assignedItem?.image ? (
                             <img src={assignedItem.image} alt={displayTitle} style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover' }} />
                           ) : (
@@ -4932,7 +4910,7 @@ export default function Dashboard({
                             </div>
                           )}
                           <div style={{ flex: 1, minWidth: '160px' }}>
-                            <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.9rem' }}>{displayTitle}</div>
+                            <div style={{ fontWeight: 800, color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>{displayTitle}</div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)' }}>
                               {displayCat}{displayStatus ? ` • Status: ${displayStatus}` : ''}
                             </div>
@@ -4964,19 +4942,19 @@ export default function Dashboard({
                     </div>
                     <div className="finance-stat-card">
                       <div className="finance-stat-label">Sisa Tagihan Belum Lunas</div>
-                      <div className="finance-stat-value red" style={{ color: '#F87171' }}>
+                      <div className="finance-stat-value red" style={{ color: 'var(--adm-danger)' }}>
                         {formatRupiah(Math.max(0, (financialData?.financials?.contract_value || (activeEvent as any)?.nilai_kontrak || 12500000) - (financialData?.financials?.dp_received || (((activeEvent as any)?.payment_status === 'Fully Paid') ? (financialData?.financials?.contract_value || 12500000) : ((financialData?.financials?.contract_value || 12500000) * 0.5)))))}
                       </div>
                     </div>
                     <div className="finance-stat-card">
                       <div className="finance-stat-label">Total Pengeluaran</div>
-                      <div className="finance-stat-value" style={{ color: '#F87171' }}>
+                      <div className="finance-stat-value" style={{ color: 'var(--adm-danger)' }}>
                         {formatRupiah(financialData?.financials?.total_expenses !== undefined ? financialData?.financials?.total_expenses : (financialData?.expenses?.reduce((acc: number, curr: any) => acc + Number(curr.amount || curr.jumlah || 0), 0) || 800000))}
                       </div>
                     </div>
                     <div className="finance-stat-card">
                       <div className="finance-stat-label">Estimasi Net Profit MC</div>
-                      <div className="finance-stat-value" style={{ color: '#38BDF8' }}>
+                      <div className="finance-stat-value" style={{ color: 'var(--adm-info)' }}>
                         {formatRupiah(Math.max(0, (financialData?.financials?.contract_value || (activeEvent as any)?.nilai_kontrak || 12500000) - (financialData?.financials?.total_expenses !== undefined ? financialData?.financials?.total_expenses : 800000)))}
                       </div>
                     </div>
@@ -4986,7 +4964,7 @@ export default function Dashboard({
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Left Column: Status Tagihan & QRIS */}
                     <div className="ecc-card">
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <div className="ecc-card-title" style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>Status Tagihan & QRIS</div>
                           <button 
@@ -5015,7 +4993,7 @@ export default function Dashboard({
                           className="form-select" 
                           value={(activeEvent as any)?.payment_status || 'DP Paid'}
                           onChange={(e) => handleUpdatePaymentStatus(e.target.value)}
-                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                         >
                           <option value="Unpaid">Unpaid (Menunggu DP)</option>
                           <option value="DP Paid">DP / Cicilan (Sebagian Dibayar - Jadwal Terkunci)</option>
@@ -5023,16 +5001,16 @@ export default function Dashboard({
                         </select>
                       </div>
 
-                      <div className="qris-box flex flex-col sm:flex-row gap-4 items-start sm:items-center" style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--border-accent)', padding: '1rem', borderRadius: '10px', boxSizing: 'border-box' }}>
+                      <div className="qris-box flex flex-col sm:flex-row gap-4 items-start sm:items-center" style={{ background: 'var(--adm-bg-subtle)', border: '1px dashed var(--adm-border)', padding: '1rem', borderRadius: '10px', boxSizing: 'border-box' }}>
                         <img 
                           src={qrisUrl || '/uploads/qris/qris_static_official.png'} 
                           alt="QRIS Statis" 
                           className="qris-img" 
                           onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/uploads/qris/qris_static_official.png'; }}
-                          style={{ width: '96px', height: '96px', flexShrink: 0, objectFit: 'contain', background: '#FFF', padding: '6px', borderRadius: '8px' }}
+                          style={{ width: '96px', height: '96px', flexShrink: 0, objectFit: 'contain', background: '#FFF', padding: '6px', borderRadius: '8px', border: '1px solid var(--adm-border)' }}
                         />
                         <div style={{ minWidth: 0, width: '100%' }}>
-                          <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFF', marginBottom: '0.25rem' }}>Kode QRIS Bisnis (Statis)</div>
+                          <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--adm-text-primary)', marginBottom: '0.25rem' }}>Kode QRIS Bisnis (Statis)</div>
                           <p style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', lineHeight: 1.5, margin: 0 }}>
                             Klien dapat memindai kode QRIS resmi bisnis Anda via BCA, Mandiri, BRI, GoPay, OVO, atau ShopeePay.
                           </p>
@@ -5057,7 +5035,7 @@ export default function Dashboard({
 
                     {/* Right Column: Expense Tracker (Pengeluaran Acara) */}
                     <div className="ecc-card">
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
                         <div className="ecc-card-title" style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>Expense Tracker (Pengeluaran Acara)</div>
                         <button 
                           type="button" 
@@ -5076,23 +5054,23 @@ export default function Dashboard({
                           financialData.expenses.map((ex: any, idx: number) => (
                             <div 
                               key={idx} 
-                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.85rem', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.04)' }}
+                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.85rem', background: 'var(--adm-bg-subtle)', borderRadius: '6px', border: '1px solid var(--adm-border)' }}
                             >
                               <div>
-                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#FFF' }}>{ex.description || ex.deskripsi || 'Beban Acara'}</div>
+                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--adm-text-primary)' }}>{ex.description || ex.deskripsi || 'Beban Acara'}</div>
                                 <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                   <span>Tanggal: {ex.created_at ? String(ex.created_at).substring(0, 10) : '2026-10-16'}</span>
                                   <span>•</span>
                                   <span>Kategori: {ex.category || ex.kategori || 'Operasional'}</span>
                                   {ex.proof_file && (
-                                    <a href={ex.proof_file} target="_blank" rel="noreferrer" style={{ color: '#38BDF8', marginLeft: '0.25rem' }}>
+                                    <a href={ex.proof_file} target="_blank" rel="noreferrer" style={{ color: 'var(--adm-info)', marginLeft: '0.25rem' }}>
                                       📎 Bukti Nota
                                     </a>
                                   )}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                <span style={{ fontWeight: 800, color: '#F87171', fontSize: '0.9rem' }}>
+                                <span style={{ fontWeight: 800, color: 'var(--adm-danger)', fontSize: '0.9rem' }}>
                                   - {formatRupiah(Number(ex.amount || ex.jumlah || 0))}
                                 </span>
                                 <button 
@@ -5116,23 +5094,23 @@ export default function Dashboard({
                           ].map((item, i) => (
                             <div 
                               key={i} 
-                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.85rem', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.04)' }}
+                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 0.85rem', background: 'var(--adm-bg-subtle)', borderRadius: '6px', border: '1px solid var(--adm-border)' }}
                             >
                               <div>
-                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#FFF' }}>{item.desc}</div>
+                                <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--adm-text-primary)' }}>{item.desc}</div>
                                 <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                   <span>Tanggal: {item.date}</span>
                                   <span>•</span>
                                   <span>Kategori: {item.cat}</span>
                                   {item.proof && (
-                                    <span style={{ color: '#38BDF8', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                                    <span style={{ color: 'var(--adm-info)', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
                                       📎 Bukti Nota
                                     </span>
                                   )}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                                <span style={{ fontWeight: 800, color: '#F87171', fontSize: '0.9rem' }}>
+                                <span style={{ fontWeight: 800, color: 'var(--adm-danger)', fontSize: '0.9rem' }}>
                                   - {formatRupiah(item.amount)}
                                 </span>
                               </div>
@@ -5141,9 +5119,9 @@ export default function Dashboard({
                         )}
                       </div>
 
-                      <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800 }}>
+                      <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--adm-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800 }}>
                         <span style={{ color: 'var(--adm-text-secondary)', fontSize: '0.9rem' }}>Total Pengeluaran:</span>
-                        <span style={{ color: '#F87171', fontSize: '1.15rem' }}>
+                        <span style={{ color: 'var(--adm-danger)', fontSize: '1.15rem' }}>
                           {formatRupiah(financialData?.financials?.total_expenses !== undefined ? financialData?.financials?.total_expenses : 800000)}
                         </span>
                       </div>
@@ -5158,7 +5136,7 @@ export default function Dashboard({
                   {/* Header Tab 3: Rundown Panggung & Aksi Cetak */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
                     <div>
-                      <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: '#FFF' }}>
+                      <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: 'var(--adm-text-primary)' }}>
                         Susunan Rundown Panggung & Cue Sheet MC
                       </h2>
                       <p style={{ color: 'var(--adm-text-secondary)', fontSize: '0.88rem', margin: 0 }}>
@@ -5191,7 +5169,7 @@ export default function Dashboard({
                           if (el) el.scrollIntoView({ behavior: 'smooth' });
                           toast.info('Pilih segmen dan klik Generate Skrip pada kotak AI Co-Pilot.');
                         }}
-                        style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', color: '#FFF', fontWeight: 700 }}
+                        style={{ background: 'linear-gradient(135deg, #4F46E5, #6D28D9)', color: '#FFFFFF', fontWeight: 700 }}
                       >
                         ✨ AI Co-Pilot Naskah
                       </button>
@@ -5225,7 +5203,7 @@ export default function Dashboard({
                       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--adm-gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                         RUNDOWN ACARA AKTIF:
                       </div>
-                      <h3 style={{ margin: '0.2rem 0', fontSize: '1.15rem', fontWeight: 800, color: '#FFF' }}>
+                      <h3 style={{ margin: '0.2rem 0', fontSize: '1.15rem', fontWeight: 800, color: 'var(--adm-text-primary)' }}>
                         {activeEvent?.title || (activeEvent as any)?.nama_acara || 'Acara Panggung'}
                       </h3>
                       <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
@@ -5235,7 +5213,7 @@ export default function Dashboard({
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Status Pelaksanaan:</div>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#34D399' }}>
+                        <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--adm-success)' }}>
                           {rundownList.filter(s => s.isDone).length}/{rundownList.length} Selesai ({Math.round((rundownList.filter(s => s.isDone).length / (rundownList.length || 1)) * 100)}%)
                         </div>
                       </div>
@@ -5251,7 +5229,7 @@ export default function Dashboard({
                   </div>
 
                   {/* AI Co-Pilot Trigger Bar */}
-                  <div id="aiCopilotBar" className="ecc-card" style={{ background: 'linear-gradient(135deg, rgba(212,175,55,0.1), rgba(15,23,42,0.9))' }}>
+                  <div id="aiCopilotBar" className="ecc-card adm-copilot-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
                       <div>
                         <div style={{ fontWeight: 800, color: 'var(--adm-gold)', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -5266,7 +5244,7 @@ export default function Dashboard({
                         <select 
                           value={selectedSegmentForAi} 
                           onChange={(e) => setSelectedSegmentForAi(Number(e.target.value))}
-                          style={{ background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: '#FFF', fontSize: '0.8rem' }}
+                          style={{ background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: 'var(--adm-text-primary)', fontSize: '0.8rem' }}
                         >
                           {rundownList.map((seg) => (
                             <option key={seg.id} value={seg.id}>
@@ -5278,7 +5256,7 @@ export default function Dashboard({
                         <select 
                           value={aiTone} 
                           onChange={(e) => setAiTone(e.target.value as any)}
-                          style={{ background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: '#FFF', fontSize: '0.8rem' }}
+                          style={{ background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: 'var(--adm-text-primary)', fontSize: '0.8rem' }}
                         >
                           <option value="romantic_warm">Romantis & Hangat</option>
                           <option value="formal">Resmi & Kenegaraan</option>
@@ -5311,8 +5289,8 @@ export default function Dashboard({
                           className="flex flex-col md:flex-row md:justify-between md:items-start gap-3"
                           style={{
                             padding: '1rem',
-                            borderBottom: '1px solid rgba(255,255,255,0.05)',
-                            background: seg.isDone ? 'rgba(16, 185, 129, 0.04)' : 'transparent',
+                            borderBottom: '1px solid var(--adm-border)',
+                            background: seg.isDone ? 'var(--adm-success-bg)' : 'transparent',
                             boxSizing: 'border-box',
                           }}
                         >
@@ -5326,9 +5304,9 @@ export default function Dashboard({
                                 width: '26px',
                                 height: '26px',
                                 borderRadius: '50%',
-                                border: seg.isDone ? '2px solid #34D399' : '2px solid var(--adm-border)',
-                                background: seg.isDone ? '#34D399' : 'transparent',
-                                color: '#000',
+                                border: seg.isDone ? '2px solid #047857' : '2px solid var(--adm-border)',
+                                background: seg.isDone ? '#047857' : 'transparent',
+                                color: '#FFFFFF',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -5346,11 +5324,11 @@ export default function Dashboard({
                                 <span style={{ fontSize: '0.8rem', color: 'var(--adm-gold)', fontWeight: 800, background: 'rgba(212,175,55,0.1)', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
                                   {seg.time || `${seg.start_time || '18:00'} - ${seg.end_time || '18:30'}`}
                                 </span>
-                                <span style={{ fontWeight: 800, color: '#FFF', fontSize: '0.98rem' }}>{seg.title}</span>
-                                <span className="badge" style={{ fontSize: '0.72rem', background: 'rgba(255,255,255,0.06)' }}>PIC: {seg.pic || 'Tim WO'}</span>
+                                <span style={{ fontWeight: 800, color: 'var(--adm-text-primary)', fontSize: '0.98rem' }}>{seg.title}</span>
+                                <span className="badge" style={{ fontSize: '0.72rem', background: 'var(--adm-bg-subtle)', color: 'var(--adm-text-secondary)', border: '1px solid var(--adm-border)' }}>PIC: {seg.pic || 'Tim WO'}</span>
                               </div>
 
-                              <div style={{ fontSize: '0.8rem', color: '#38BDF8', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--adm-info)', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                                 <Music className="h-3.5 w-3.5" /> 
                                 <span>Cue Audio: <strong>{seg.cue_music || seg.music || 'BGM'}</strong></span>
                                 {seg.cue_instruction && (
@@ -5361,14 +5339,14 @@ export default function Dashboard({
                               </div>
 
                               {(seg.script || seg.prompter) && (
-                                <div style={{ marginTop: '0.5rem', padding: '0.65rem 0.9rem', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', borderLeft: '3px solid var(--adm-gold)', fontSize: '0.82rem', color: 'var(--adm-text-primary)', lineHeight: 1.5 }}>
+                                <div style={{ marginTop: '0.5rem', padding: '0.65rem 0.9rem', background: 'var(--adm-bg-inset)', borderRadius: '6px', borderLeft: '3px solid var(--adm-gold)', fontSize: '0.82rem', color: 'var(--adm-text-primary)', lineHeight: 1.5 }}>
                                   &quot;{seg.script || seg.prompter}&quot;
                                 </div>
                               )}
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto justify-end pt-2 md:pt-0 border-t border-white/5 md:border-t-0" style={{ flexShrink: 0 }}>
+                          <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto justify-end pt-2 md:pt-0 border-t border-slate-200 dark:border-white/5 md:border-t-0" style={{ flexShrink: 0 }}>
                             <button 
                               className="btn btn-secondary btn-sm"
                               onClick={() => handleMoveRundownSegment(idx, -1)}
@@ -5426,13 +5404,13 @@ export default function Dashboard({
               {activeTab === 'music' && (
                 <div className="space-y-4">
                   {/* Sub-tab Navigation Bar: BGM vs Soundboard vs Landing */}
-                  <div className="music-subtab-bar" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem', background: 'rgba(0,0,0,0.5)', padding: '0.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div className="music-subtab-bar adm-subtab-bar" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem', padding: '0.5rem', borderRadius: '12px' }}>
                     <button 
                       className={`btn music-subtab-btn ${musicSubTab === 'bgm' ? 'active' : ''}`}
                       onClick={() => setMusicSubTab('bgm')}
                       style={{
-                        background: musicSubTab === 'bgm' ? 'linear-gradient(135deg, var(--adm-gold), #FDE047)' : 'transparent',
-                        color: musicSubTab === 'bgm' ? '#1E293B' : 'var(--adm-text-secondary)',
+                        background: musicSubTab === 'bgm' ? 'linear-gradient(135deg, #F59E0B, #FDE047)' : 'transparent',
+                        color: musicSubTab === 'bgm' ? '#0B0F17' : 'var(--adm-text-secondary)',
                         padding: '0.6rem 1.25rem',
                         borderRadius: '10px',
                         fontWeight: 700,
@@ -5447,8 +5425,8 @@ export default function Dashboard({
                       className={`btn music-subtab-btn ${musicSubTab === 'soundboard' ? 'active' : ''}`}
                       onClick={() => setMusicSubTab('soundboard')}
                       style={{
-                        background: musicSubTab === 'soundboard' ? 'linear-gradient(135deg, var(--adm-gold), #FDE047)' : 'transparent',
-                        color: musicSubTab === 'soundboard' ? '#1E293B' : 'var(--adm-text-secondary)',
+                        background: musicSubTab === 'soundboard' ? 'linear-gradient(135deg, #F59E0B, #FDE047)' : 'transparent',
+                        color: musicSubTab === 'soundboard' ? '#0B0F17' : 'var(--adm-text-secondary)',
                         padding: '0.6rem 0.9rem',
                         borderRadius: '10px',
                         fontWeight: 700,
@@ -5465,7 +5443,7 @@ export default function Dashboard({
                       }}
                     >
                       <span>🔊 Soundboard & SFX</span>
-                      <span className="badge" style={{ background: musicSubTab === 'soundboard' ? 'rgba(0,0,0,0.2)' : 'rgba(212,175,55,0.2)', color: musicSubTab === 'soundboard' ? '#000' : 'var(--adm-gold)', fontSize: '0.7rem', padding: '0.15rem 0.45rem', borderRadius: '9999px', flexShrink: 0 }}>
+                      <span className="badge" style={{ background: musicSubTab === 'soundboard' ? 'rgba(0,0,0,0.18)' : 'rgba(212,175,55,0.18)', color: musicSubTab === 'soundboard' ? '#0B0F17' : 'var(--adm-gold)', fontSize: '0.7rem', padding: '0.15rem 0.45rem', borderRadius: '9999px', flexShrink: 0 }}>
                         {soundboardList.length} Sound
                       </span>
                     </button>
@@ -5473,8 +5451,8 @@ export default function Dashboard({
                       className={`btn music-subtab-btn ${musicSubTab === 'landing' ? 'active' : ''}`}
                       onClick={() => setMusicSubTab('landing')}
                       style={{
-                        background: musicSubTab === 'landing' ? 'linear-gradient(135deg, var(--adm-gold), #FDE047)' : 'transparent',
-                        color: musicSubTab === 'landing' ? '#1E293B' : 'var(--adm-text-secondary)',
+                        background: musicSubTab === 'landing' ? 'linear-gradient(135deg, #F59E0B, #FDE047)' : 'transparent',
+                        color: musicSubTab === 'landing' ? '#0B0F17' : 'var(--adm-text-secondary)',
                         padding: '0.6rem 1.25rem',
                         borderRadius: '10px',
                         fontWeight: 700,
@@ -5493,7 +5471,7 @@ export default function Dashboard({
                       {/* Header BGM */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
-                          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: '#FFF' }}>
+                          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: 'var(--adm-text-primary)' }}>
                             Daftar Koleksi & Playlist Musik Acara
                           </h2>
                           <p style={{ color: 'var(--adm-text-secondary)', fontSize: '0.88rem', margin: 0 }}>
@@ -5516,7 +5494,7 @@ export default function Dashboard({
                             onClick={() => {
                               toast.success('Audio pack cue musik (.wav) berhasil diunduh untuk pemakaian 100% offline!');
                             }}
-                            style={{ borderColor: '#38BDF8', color: '#38BDF8', fontWeight: 700 }}
+                            style={{ borderColor: 'var(--adm-info)', color: 'var(--adm-info)', fontWeight: 700 }}
                             title="Download seluruh audio cue pack (.wav) ke memori laptop/HP untuk jaminan 100% offline"
                           >
                             ⬇️ Unduh Audio Pack (.wav)
@@ -5545,7 +5523,7 @@ export default function Dashboard({
                       {/* Banner Offline & Gadget Reliability Note */}
                       <div
                         style={{
-                          background: 'rgba(56,189,248,0.06)',
+                          background: 'var(--adm-info-bg)',
                           border: '1px solid rgba(56,189,248,0.25)',
                           borderRadius: 'var(--adm-radius-md)',
                           padding: '0.85rem 1.25rem',
@@ -5559,7 +5537,7 @@ export default function Dashboard({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                           <span style={{ fontSize: '1.6rem' }}>📱</span>
                           <div>
-                            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#38BDF8' }}>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--adm-info)' }}>
                               Mode Offline & Pemutar Langsung di Gadget (Zero Internet Required)
                             </div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)' }}>
@@ -5567,7 +5545,7 @@ export default function Dashboard({
                             </div>
                           </div>
                         </div>
-                        <span className="badge badge-available" style={{ background: 'rgba(16,185,129,0.15)', color: '#34D399', border: '1px solid #10B981' }}>
+                        <span className="badge badge-available" style={{ background: 'var(--adm-bg-surface)', color: 'var(--adm-success)', border: '1px solid var(--adm-success)' }}>
                           Siap Offline di Gadget
                         </span>
                       </div>
@@ -5581,17 +5559,17 @@ export default function Dashboard({
                         </div>
                         <div className="ecc-card" style={{ padding: '1rem' }}>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Terhubung ke Rundown</div>
-                          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#38BDF8', marginTop: '0.2rem' }}>{rundownList.length} / {rundownList.length} Segmen</div>
+                          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--adm-info)', marginTop: '0.2rem' }}>{rundownList.length} / {rundownList.length} Segmen</div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-secondary)', marginTop: '0.25rem' }}>100% Sinkron dengan Stage MC</div>
                         </div>
                         <div className="ecc-card" style={{ padding: '1rem' }}>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Estimasi Durasi Total</div>
-                          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#34D399', marginTop: '0.2rem' }}>210 Menit</div>
+                          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--adm-success)', marginTop: '0.2rem' }}>210 Menit</div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-secondary)', marginTop: '0.25rem' }}>Durasi panggung terisi musik</div>
                         </div>
                         <div className="ecc-card" style={{ padding: '1rem' }}>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Sinkronisasi Vendor FOH</div>
-                          <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#A78BFA', marginTop: '0.4rem' }}>Live Broadcast Ready</div>
+                          <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--adm-purple)', marginTop: '0.4rem' }}>Live Broadcast Ready</div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-secondary)', marginTop: '0.25rem' }}>Layar operator menerima live cue</div>
                         </div>
                       </div>
@@ -5605,7 +5583,7 @@ export default function Dashboard({
                             placeholder="Cari judul lagu, penyanyi, cue instruksi..."
                             value={musicSearchQuery}
                             onChange={(e) => setMusicSearchQuery(e.target.value)}
-                            style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: '#FFF' }}
+                            style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: 'var(--adm-text-primary)' }}
                           />
                         </div>
                         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -5613,7 +5591,7 @@ export default function Dashboard({
                             className="form-select"
                             value={musicCategoryFilter}
                             onChange={(e) => setMusicCategoryFilter(e.target.value)}
-                            style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: '#FFF' }}
+                            style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: 'var(--adm-text-primary)' }}
                           >
                             <option>Semua Kategori Momen</option>
                             <option value="Opening">Opening & Welcoming</option>
@@ -5629,7 +5607,7 @@ export default function Dashboard({
                             className="form-select"
                             value={musicStatusFilter}
                             onChange={(e) => setMusicStatusFilter(e.target.value)}
-                            style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: '#FFF' }}
+                            style={{ padding: '0.45rem 0.75rem', fontSize: '0.82rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: 'var(--adm-text-primary)' }}
                           >
                             <option>Semua Status Kaitan</option>
                             <option value="LINKED">Terpasang di Rundown</option>
@@ -5654,7 +5632,7 @@ export default function Dashboard({
                               return true;
                             })
                             .map((m, i) => (
-                              <div key={`mob-cue-${i}`} style={{ padding: '0.8rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                              <div key={`mob-cue-${i}`} style={{ padding: '0.8rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.45rem' }}>
                                   <span className="badge" style={{ background: 'rgba(212,175,55,0.1)', color: 'var(--adm-gold)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: '8px', whiteSpace: 'normal', textAlign: 'left', lineHeight: 1.35, flex: 1 }}>
                                     {m.title}
@@ -5670,14 +5648,14 @@ export default function Dashboard({
                                     ▶ Test Cue
                                   </button>
                                 </div>
-                                <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.88rem' }}>🎵 {m.cue_music || m.music || 'A Thousand Years'}</div>
+                                <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.88rem' }}>🎵 {m.cue_music || m.music || 'A Thousand Years'}</div>
                                 <div style={{ fontSize: '0.76rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>{m.cue_instruction || 'Fade in saat MC dipanggil'}</div>
                               </div>
                             ))}
                         </div>
                         <div className="hidden md:block" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
                         <table style={{ width: '100%', minWidth: '600px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                          <thead style={{ background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                          <thead className="adm-thead-muted" style={{ borderBottom: '1px solid var(--adm-border)' }}>
                             <tr>
                               <th style={{ padding: '0.75rem 1rem', color: 'var(--adm-gold)' }}>Segmen Acara</th>
                               <th style={{ padding: '0.75rem', color: 'var(--adm-gold)' }}>Judul Lagu / Cue Audio</th>
@@ -5695,13 +5673,13 @@ export default function Dashboard({
                                 return true;
                               })
                               .map((m, i) => (
-                                <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                                <tr key={i} style={{ borderBottom: '1px solid var(--adm-border)' }}>
                                   <td style={{ padding: '0.75rem 1rem' }}>
                                     <span className="badge" style={{ background: 'rgba(212,175,55,0.1)', color: 'var(--adm-gold)', border: '1px solid rgba(212,175,55,0.25)' }}>
                                       {m.title}
                                     </span>
                                   </td>
-                                  <td style={{ padding: '0.75rem', fontWeight: 700, color: '#FFF' }}>
+                                  <td style={{ padding: '0.75rem', fontWeight: 700, color: 'var(--adm-text-primary)' }}>
                                     🎵 {m.cue_music || m.music || 'A Thousand Years'}
                                   </td>
                                   <td style={{ padding: '0.75rem', color: 'var(--adm-text-secondary)', fontSize: '0.8rem' }}>
@@ -5800,30 +5778,30 @@ export default function Dashboard({
                         </div>
                         <div className="ecc-card" style={{ padding: '1rem' }}>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Aktif di Stage Mode</div>
-                          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#34D399', marginTop: '0.2rem' }}>
+                          <div style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--adm-success)', marginTop: '0.2rem' }}>
                             {soundboardList.filter(s => s.enabled).length} Sound
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-secondary)', marginTop: '0.25rem' }}>Dibawa ke atas panggung</div>
                         </div>
                         <div className="ecc-card" style={{ padding: '1rem' }}>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Shortcut Keyboard</div>
-                          <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#38BDF8', marginTop: '0.35rem' }}>
+                          <div style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--adm-info)', marginTop: '0.35rem' }}>
                             Tombol [1] - [{soundboardList.length}]
                           </div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-secondary)', marginTop: '0.25rem' }}>Pemicu cepat di panggung</div>
                         </div>
                         <div className="ecc-card" style={{ padding: '1rem' }}>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Audio Engine</div>
-                          <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#A78BFA', marginTop: '0.5rem' }}>Zero Latency DSP</div>
+                          <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--adm-purple)', marginTop: '0.5rem' }}>Zero Latency DSP</div>
                           <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-secondary)', marginTop: '0.25rem' }}>100% Web Audio Synthesizer</div>
                         </div>
                       </div>
 
                       {/* Pratinjau Interaktif Stage Soundboard */}
-                      <div className="ecc-card" style={{ padding: '1.25rem', marginBottom: '1.5rem', background: 'rgba(15, 23, 42, 0.6)', border: '1px solid var(--adm-border)' }}>
+                      <div className="ecc-card" style={{ padding: '1.25rem', marginBottom: '1.5rem', background: 'var(--adm-bg-inset)', border: '1px solid var(--adm-border)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                           <div>
-                            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#F8FAFC' }}>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--adm-text-primary)' }}>
                               🎹 Pratinjau Interaktif Stage Soundboard (Live Audition)
                             </div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)' }}>
@@ -5847,16 +5825,16 @@ export default function Dashboard({
                                 flexDirection: 'column',
                                 alignItems: 'center',
                                 gap: '0.4rem',
-                                borderColor: item.enabled ? 'var(--adm-gold)' : 'rgba(255,255,255,0.15)',
-                                opacity: item.enabled ? 1 : 0.6,
-                                background: 'rgba(15, 23, 42, 0.8)'
+                                borderColor: item.enabled ? 'var(--adm-gold)' : 'var(--adm-border)',
+                                opacity: item.enabled ? 1 : 0.65,
+                                background: 'var(--adm-bg-surface)'
                               }}
                             >
                               <span style={{ fontSize: '1.5rem' }}>{item.icon || '🎵'}</span>
                               <span style={{ fontWeight: 800, fontSize: '0.8rem', color: item.enabled ? 'var(--adm-gold)' : 'var(--adm-text-secondary)', textAlign: 'center', lineHeight: 1.2 }}>
                                 {item.name}
                               </span>
-                              <span style={{ fontSize: '0.7rem', color: '#38BDF8', fontWeight: 700 }}>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--adm-info)', fontWeight: 700 }}>
                                 [{item.key || (idx + 1)}]
                               </span>
                             </button>
@@ -5866,8 +5844,8 @@ export default function Dashboard({
 
                       {/* Soundboard Management Table */}
                       <div className="ecc-card" style={{ padding: 0, overflow: 'hidden' }}>
-                        <div style={{ padding: '1rem 1.25rem', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: '#FFF' }}>
+                        <div style={{ padding: '1rem 1.25rem', background: 'var(--adm-bg-subtle)', borderBottom: '1px solid var(--adm-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: 'var(--adm-text-primary)' }}>
                             📋 Tabel Pengaturan Sound yang Dibawa
                           </h3>
                           <span style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
@@ -5877,12 +5855,12 @@ export default function Dashboard({
                         {/* Mobile Card View (Soundboard) */}
                         <div className="md:hidden space-y-2.5 p-3">
                           {soundboardList.map((item, idx) => (
-                            <div key={`mob-sb-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                            <div key={`mob-sb-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.45rem' }}>
-                                <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>
+                                <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>
                                   <span style={{ marginRight: '0.4rem' }}>{item.icon || '🎵'}</span>{item.name}
                                 </div>
-                                <kbd style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.15)', padding: '0.15rem 0.5rem', borderRadius: '4px', color: '#38BDF8', fontWeight: 800, fontSize: '0.75rem' }}>
+                                <kbd className="adm-kbd">
                                   {item.key || item.shortcut || (idx + 1)}
                                 </kbd>
                               </div>
@@ -5890,10 +5868,10 @@ export default function Dashboard({
                                 {item.cat || item.category || 'Efek Panggung'} • {item.enabled ? '👀 Dibawa ke Stage' : 'Disembunyikan'}
                               </div>
                               <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                <button className="btn btn-secondary btn-sm" onClick={() => playSoundItem(item)} style={{ color: '#60A5FA', borderColor: 'rgba(96,165,250,0.3)', flex: 1 }}>
+                                <button className="btn btn-secondary btn-sm" onClick={() => playSoundItem(item)} style={{ color: 'var(--adm-info)', borderColor: 'rgba(56,189,248,0.35)', flex: 1 }}>
                                   ▶️ Putar
                                 </button>
-                                <button className="btn btn-secondary btn-sm" onClick={() => handleToggleSoundboardEnabled(idx)} style={{ color: item.enabled ? '#F59E0B' : '#34D399' }}>
+                                <button className="btn btn-secondary btn-sm" onClick={() => handleToggleSoundboardEnabled(idx)} style={{ color: item.enabled ? 'var(--adm-gold)' : 'var(--adm-success)' }}>
                                   {item.enabled ? 'Sembunyikan' : 'Bawa'}
                                 </button>
                                 <button
@@ -5906,7 +5884,7 @@ export default function Dashboard({
                                 >
                                   ✏️
                                 </button>
-                                <button className="btn btn-secondary btn-sm" style={{ color: '#F87171' }} onClick={() => handleDeleteSoundboard(idx)}>
+                                <button className="btn btn-secondary btn-sm" style={{ color: 'var(--adm-danger)' }} onClick={() => handleDeleteSoundboard(idx)}>
                                   🗑️
                                 </button>
                               </div>
@@ -5915,7 +5893,7 @@ export default function Dashboard({
                         </div>
                         <div className="hidden md:block" style={{ overflowX: 'auto' }}>
                           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                            <thead style={{ background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                            <thead className="adm-thead-muted" style={{ borderBottom: '1px solid var(--adm-border)' }}>
                               <tr>
                                 <th style={{ padding: '0.85rem 1rem', color: 'var(--adm-gold)' }}>Judul Efek</th>
                                 <th style={{ padding: '0.85rem 1rem', color: 'var(--adm-gold)' }}>Tombol Shortcut</th>
@@ -5926,13 +5904,13 @@ export default function Dashboard({
                             </thead>
                             <tbody>
                               {soundboardList.map((item, idx) => (
-                                <tr key={item.id || idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                  <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#FFF' }}>
+                                <tr key={item.id || idx} style={{ borderBottom: '1px solid var(--adm-border)' }}>
+                                  <td style={{ padding: '0.85rem 1rem', fontWeight: 700, color: 'var(--adm-text-primary)' }}>
                                     <span style={{ fontSize: '1.2rem', marginRight: '0.5rem', verticalAlign: 'middle' }}>{item.icon || '🎵'}</span>
                                     {item.name}
                                   </td>
                                   <td style={{ padding: '0.85rem 1rem' }}>
-                                    <kbd style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.15)', padding: '0.2rem 0.6rem', borderRadius: '4px', color: '#38BDF8', fontWeight: 800, fontSize: '0.8rem' }}>
+                                    <kbd className="adm-kbd" style={{ padding: '0.2rem 0.6rem', fontSize: '0.8rem' }}>
                                       {item.key || (idx + 1)}
                                     </kbd>
                                   </td>
@@ -5942,11 +5920,11 @@ export default function Dashboard({
                                   </td>
                                   <td style={{ padding: '0.85rem 1rem' }}>
                                     {item.enabled ? (
-                                      <span style={{ background: 'rgba(56,189,248,0.15)', color: '#38BDF8', border: '1px solid rgba(56,189,248,0.3)', padding: '0.25rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                                      <span style={{ background: 'var(--adm-info-bg)', color: 'var(--adm-info)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.25rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }}>
                                         👀 Dibawa
                                       </span>
                                     ) : (
-                                      <span style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--adm-text-secondary)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.25rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem' }}>
+                                      <span style={{ background: 'var(--adm-bg-subtle)', color: 'var(--adm-text-secondary)', border: '1px solid var(--adm-border)', padding: '0.25rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem' }}>
                                         Disembunyikan
                                       </span>
                                     )}
@@ -5955,7 +5933,7 @@ export default function Dashboard({
                                     <button
                                       className="btn btn-secondary btn-sm"
                                       onClick={() => playSoundItem(item)}
-                                      style={{ marginRight: '0.4rem', color: '#60A5FA', borderColor: 'rgba(96,165,250,0.3)' }}
+                                      style={{ marginRight: '0.4rem', color: 'var(--adm-info)', borderColor: 'rgba(56,189,248,0.35)' }}
                                       title="Putar Preview"
                                     >
                                       ▶️ Putar
@@ -5963,7 +5941,7 @@ export default function Dashboard({
                                     <button
                                       className="btn btn-secondary btn-sm"
                                       onClick={() => handleToggleSoundboardEnabled(idx)}
-                                      style={{ marginRight: '0.4rem', color: item.enabled ? '#F59E0B' : '#34D399', borderColor: 'rgba(255,255,255,0.15)' }}
+                                      style={{ marginRight: '0.4rem', color: item.enabled ? 'var(--adm-gold)' : 'var(--adm-success)', borderColor: 'var(--adm-border)' }}
                                       title={item.enabled ? 'Sembunyikan dari panggung' : 'Bawa ke panggung'}
                                     >
                                       {item.enabled ? 'Sembunyikan' : 'Bawa'}
@@ -5983,7 +5961,7 @@ export default function Dashboard({
                                     <button
                                       className="btn btn-secondary btn-sm"
                                       onClick={() => handleDeleteSoundboard(idx)}
-                                      style={{ color: '#F87171', borderColor: 'rgba(248,113,113,0.3)' }}
+                                      style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.3)' }}
                                       title="Hapus Efek Suara"
                                     >
                                       🗑️ Hapus
@@ -6010,7 +5988,7 @@ export default function Dashboard({
                         </p>
                         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
                           <select 
-                            style={{ background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF', flex: 1, minWidth: '220px' }}
+                            style={{ background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)', flex: 1, minWidth: '220px' }}
                           >
                             <option value="acoustic_warm">Acoustic Warm Guitar (Default)</option>
                             <option value="romantic_piano">Romantic Grand Piano Solo</option>
@@ -6047,7 +6025,7 @@ export default function Dashboard({
                   <div className="ecc-card">
                     <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                       <div>
-                        <div className="ecc-card-title" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#FFF' }}>
+                        <div className="ecc-card-title" style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--adm-text-primary)' }}>
                           💻 Layar Kolaborasi Operator Musik / Sound / DJ
                         </div>
                         <p style={{ color: 'var(--adm-text-secondary)', fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
@@ -6058,7 +6036,7 @@ export default function Dashboard({
                         <button 
                           className="btn btn-secondary btn-sm" 
                           onClick={() => toast.success('Audio pack cue musik (.wav) berhasil diunduh!')}
-                          style={{ borderColor: '#38BDF8', color: '#38BDF8', fontWeight: 700 }}
+                          style={{ borderColor: 'var(--adm-info)', color: 'var(--adm-info)', fontWeight: 700 }}
                           title="Unduh seluruh audio pack .wav untuk 100% offline"
                         >
                           ⬇️ Unduh Audio Pack (.wav)
@@ -6066,7 +6044,7 @@ export default function Dashboard({
                         <button 
                           className="btn btn-primary btn-sm"
                           onClick={() => onOpenVendor(selectedEventId)}
-                          style={{ background: 'linear-gradient(135deg, #0284C7, #0EA5E9)', border: 'none', fontWeight: 800 }}
+                          style={{ background: 'linear-gradient(135deg, #0369A1, #075985)', color: '#FFFFFF', border: 'none', fontWeight: 800 }}
                         >
                           💻 Buka Layar Operator
                         </button>
@@ -6093,7 +6071,7 @@ export default function Dashboard({
                         <div style={{ fontSize: '0.75rem', color: 'var(--adm-gold)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                           Acara Aktif Terkoneksi:
                         </div>
-                        <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#FFF', marginTop: '0.15rem' }}>
+                        <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--adm-text-primary)', marginTop: '0.15rem' }}>
                           {activeEvent?.title || (activeEvent as any)?.nama_acara || 'Gas Poll'}
                         </div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>
@@ -6101,14 +6079,14 @@ export default function Dashboard({
                         </div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                        <div style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', padding: '0.35rem 0.75rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10B981', display: 'inline-block', boxShadow: '0 0 8px #10B981' }}></span>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#34D399' }}>TERHUBUNG REAL-TIME</span>
+                        <div style={{ background: 'var(--adm-success-bg)', border: '1px solid rgba(16,185,129,0.35)', padding: '0.35rem 0.75rem', borderRadius: '9999px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--adm-success)', display: 'inline-block', boxShadow: '0 0 8px var(--adm-success)' }}></span>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--adm-success)' }}>TERHUBUNG REAL-TIME</span>
                         </div>
                         <button 
                           className="btn btn-secondary btn-sm"
                           onClick={() => toast.info('Semua audio preview dihentikan.')}
-                          style={{ fontSize: '0.75rem', color: '#EF4444', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700 }}
+                          style={{ fontSize: '0.75rem', color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.4)', fontWeight: 700 }}
                           title="Hentikan semua pemutaran musik"
                         >
                           Stop Audio
@@ -6119,7 +6097,7 @@ export default function Dashboard({
                     {/* Cue Matrix Header & Filter Baris */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                       <div>
-                        <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#FFF' }}>Cue Matrix Panggung:</h3>
+                        <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--adm-text-primary)' }}>Cue Matrix Panggung:</h3>
                         <span style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem', display: 'inline-block' }}>
                           {rundownList.length} segmen tersedia
                         </span>
@@ -6134,7 +6112,7 @@ export default function Dashboard({
                             setVendorPageSize(Number(e.target.value));
                             setVendorCurrentPage(1);
                           }}
-                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.82rem', background: '#0B0F19', color: '#FFFFFF', border: '1px solid var(--adm-border)', borderRadius: '6px', cursor: 'pointer' }}
+                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.82rem', background: 'var(--adm-bg-surface)', color: 'var(--adm-text-primary)', border: '1px solid var(--adm-border)', borderRadius: '6px', cursor: 'pointer' }}
                         >
                           <option value="5">5 baris</option>
                           <option value="10">10 baris</option>
@@ -6160,13 +6138,13 @@ export default function Dashboard({
                               </span>
                               <span style={{ fontSize: '0.73rem', color: 'var(--adm-text-muted)' }}>PIC: {item.pic || 'MC'}</span>
                             </div>
-                            <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.92rem', marginBottom: '0.25rem' }}>{item.title || 'Segmen'}</div>
+                            <div style={{ fontWeight: 800, color: 'var(--adm-text-primary)', fontSize: '0.92rem', marginBottom: '0.25rem' }}>{item.title || 'Segmen'}</div>
                             <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', lineHeight: 1.45, marginBottom: '0.5rem' }}>
                               {item.prompter || item.script || 'Naskah prompter siap.'}
                             </div>
-                            <div style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.76rem', color: '#38BDF8' }}>
+                            <div style={{ background: 'var(--adm-info-bg)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.45rem 0.65rem', borderRadius: '6px', fontSize: '0.76rem', color: 'var(--adm-info)' }}>
                               <div>🎵 {item.cue_music || item.music || 'A Thousand Years'}</div>
-                              <div style={{ color: 'rgba(255,255,255,0.75)', marginTop: '0.15rem' }}>📝 {item.cue_instruction || 'Putar'}</div>
+                              <div style={{ color: 'var(--adm-text-secondary)', marginTop: '0.15rem' }}>📝 {item.cue_instruction || 'Putar'}</div>
                             </div>
                           </div>
                         ))
@@ -6183,12 +6161,12 @@ export default function Dashboard({
                         background: 'var(--adm-bg-surface)',
                         borderRadius: 'var(--adm-radius-md, 8px)',
                         border: '1px solid var(--adm-border)',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.25)'
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
                       }}
                     >
                       <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.88rem', minWidth: '800px' }}>
-                        <thead style={{ position: 'sticky', top: 0, background: '#0B0F19', zIndex: 10 }}>
-                          <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                        <thead className="adm-sticky-thead">
+                          <tr style={{ borderBottom: '1px solid var(--adm-border)' }}>
                             <th style={{ width: '50px', textAlign: 'center', padding: '0.85rem 0.5rem', color: 'var(--adm-gold)' }}>No.</th>
                             <th style={{ width: '150px', padding: '0.85rem 0.5rem', color: 'var(--adm-gold)' }}>Waktu & Durasi</th>
                             <th style={{ padding: '0.85rem 0.5rem', color: 'var(--adm-gold)' }}>Segmen / Naskah Prompter</th>
@@ -6215,12 +6193,12 @@ export default function Dashboard({
                               return pagedItems.map((item, idx) => {
                                 const actualIndex = startIndex + idx;
                                 return (
-                                  <tr key={item.id || idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                  <tr key={item.id || idx} style={{ borderBottom: '1px solid var(--adm-border)' }}>
                                     <td style={{ textAlign: 'center', color: 'var(--adm-gold)', fontWeight: 'bold', padding: '1rem 0.5rem', verticalAlign: 'top' }}>
                                       {actualIndex + 1}
                                     </td>
                                     <td style={{ padding: '1rem 0.5rem', verticalAlign: 'top', whiteSpace: 'nowrap', minWidth: '120px' }}>
-                                      <div style={{ fontWeight: 700, color: '#FFF' }}>
+                                      <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)' }}>
                                         {item.start_time || item.time?.split(' - ')[0] || '18:30'} - {item.end_time || item.time?.split(' - ')[1] || '19:00'}
                                       </div>
                                       <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>
@@ -6228,7 +6206,7 @@ export default function Dashboard({
                                       </div>
                                     </td>
                                     <td style={{ padding: '1rem 0.5rem', verticalAlign: 'top', whiteSpace: 'normal', wordWrap: 'break-word', minWidth: '300px', maxWidth: '550px' }}>
-                                      <div style={{ fontWeight: 800, color: '#FFF', marginBottom: '0.3rem', fontSize: '1.02rem' }}>
+                                      <div style={{ fontWeight: 800, color: 'var(--adm-text-primary)', marginBottom: '0.3rem', fontSize: '1.02rem' }}>
                                         {item.title || 'Segmen'}
                                       </div>
                                       <div style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', lineHeight: 1.6 }}>
@@ -6236,20 +6214,20 @@ export default function Dashboard({
                                       </div>
                                     </td>
                                     <td style={{ padding: '1rem 0.5rem', verticalAlign: 'top', whiteSpace: 'normal', minWidth: '180px' }}>
-                                      <div style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.45rem 0.8rem', borderRadius: '4px', fontSize: '0.8rem', color: '#38BDF8', fontWeight: 600, display: 'inline-block', wordWrap: 'break-word', marginBottom: '0.4rem' }}>
+                                      <div style={{ background: 'var(--adm-info-bg)', border: '1px solid rgba(56,189,248,0.3)', padding: '0.45rem 0.8rem', borderRadius: '4px', fontSize: '0.8rem', color: 'var(--adm-info)', fontWeight: 600, display: 'inline-block', wordWrap: 'break-word', marginBottom: '0.4rem' }}>
                                         <div>🎵 {item.cue_music || item.music || 'A Thousand Years'}</div>
-                                        <div style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 'normal', marginTop: '0.2rem', fontSize: '0.75rem' }}>
+                                        <div style={{ color: 'var(--adm-text-secondary)', fontWeight: 'normal', marginTop: '0.2rem', fontSize: '0.75rem' }}>
                                           📝 Intruksi: {item.cue_instruction || 'Putar'}
                                         </div>
                                       </div>
                                       {item.cue_instruction && (
-                                        <div style={{ background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.2)', padding: '0.35rem 0.7rem', borderRadius: '4px', fontSize: '0.75rem', color: '#38BDF8' }}>
+                                        <div style={{ background: 'var(--adm-info-bg)', border: '1px solid rgba(56,189,248,0.2)', padding: '0.35rem 0.7rem', borderRadius: '4px', fontSize: '0.75rem', color: 'var(--adm-info)' }}>
                                           Intruksi Khusus Segmen: {item.cue_instruction}
                                         </div>
                                       )}
                                     </td>
                                     <td style={{ padding: '1rem 0.5rem', verticalAlign: 'top', whiteSpace: 'normal', minWidth: '150px' }}>
-                                      <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '0.4rem 0.75rem', borderRadius: '4px', fontSize: '0.8rem', color: '#FFF', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                                      <div style={{ background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', padding: '0.4rem 0.75rem', borderRadius: '4px', fontSize: '0.8rem', color: 'var(--adm-text-primary)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                                         <span>👤</span> {item.pic || 'Tim WO'}
                                       </div>
                                     </td>
@@ -6271,7 +6249,7 @@ export default function Dashboard({
                         alignItems: 'center',
                         marginTop: '1rem',
                         padding: '0.75rem 1rem',
-                        background: 'rgba(17,24,39,0.7)',
+                        background: 'var(--adm-bg-surface)',
                         border: '1px solid var(--adm-border)',
                         borderRadius: 'var(--adm-radius-md, 8px)',
                         flexWrap: 'wrap',
@@ -6322,7 +6300,7 @@ export default function Dashboard({
                   {/* Vendor Contact & Notes Cards */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="ecc-card">
-                      <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#FFF', marginBottom: '0.75rem' }}>
+                      <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--adm-text-primary)', marginBottom: '0.75rem' }}>
                         👥 Kontak & Koordinasi Vendor Terkait
                       </h4>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.85rem' }}>
@@ -6334,7 +6312,7 @@ export default function Dashboard({
                     </div>
 
                     <div className="ecc-card">
-                      <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#FFF', marginBottom: '0.75rem' }}>
+                      <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--adm-text-primary)', marginBottom: '0.75rem' }}>
                         📋 Catatan Teknis FOH (Soundman)
                       </h4>
                       <ul style={{ paddingLeft: '1.25rem', fontSize: '0.82rem', lineHeight: 1.8, color: 'var(--adm-text-secondary)' }}>
@@ -6466,16 +6444,16 @@ export default function Dashboard({
                     </span>
                     <span
                       className="stat-metric-badge"
-                      style={{ background: 'rgba(239,68,68,0.15)', color: '#F87171' }}
+                      style={{ background: 'var(--adm-danger-bg)', color: 'var(--adm-danger)' }}
                     >
                       Terkunci
                     </span>
                   </div>
-                  <div className="stat-metric-val" style={{ color: '#F87171' }}>
+                  <div className="stat-metric-val" style={{ color: 'var(--adm-danger)' }}>
                     {terkunciCount}
                   </div>
                   <div className="stat-metric-foot">
-                    <span style={{ color: '#F87171', fontWeight: 700 }}>Anti-Bentrok 100%</span>
+                    <span style={{ color: 'var(--adm-danger)', fontWeight: 700 }}>Anti-Bentrok 100%</span>
                     <span>Slot resmi terkunci</span>
                   </div>
                 </div>
@@ -6487,16 +6465,16 @@ export default function Dashboard({
                     </span>
                     <span
                       className="stat-metric-badge"
-                      style={{ background: 'rgba(245,158,11,0.15)', color: '#FBBF24' }}
+                      style={{ background: 'var(--adm-warning-bg)', color: 'var(--adm-gold)' }}
                     >
                       Hold
                     </span>
                   </div>
-                  <div className="stat-metric-val" style={{ color: '#FBBF24' }}>
+                  <div className="stat-metric-val" style={{ color: 'var(--adm-gold)' }}>
                     {tentativeCount + reviewCount}
                   </div>
                   <div className="stat-metric-foot">
-                    <span style={{ color: '#FBBF24', fontWeight: 700 }}>Masa Tunggu</span>
+                    <span style={{ color: 'var(--adm-gold)', fontWeight: 700 }}>Masa Tunggu</span>
                     <span>Menunggu DP atau review</span>
                   </div>
                 </div>
@@ -6508,16 +6486,16 @@ export default function Dashboard({
                     </span>
                     <span
                       className="stat-metric-badge"
-                      style={{ background: 'rgba(16,185,129,0.15)', color: '#34D399' }}
+                      style={{ background: 'var(--adm-success-bg)', color: 'var(--adm-success)' }}
                     >
                       Shield ON
                     </span>
                   </div>
-                  <div className="stat-metric-val" style={{ color: '#34D399', fontSize: '1.5rem', paddingTop: '0.4rem' }}>
+                  <div className="stat-metric-val" style={{ color: 'var(--adm-success)', fontSize: '1.5rem', paddingTop: '0.4rem' }}>
                     AKTIF
                   </div>
                   <div className="stat-metric-foot">
-                    <span style={{ color: '#34D399', fontWeight: 700 }}>Zero Collision</span>
+                    <span style={{ color: 'var(--adm-success)', fontWeight: 700 }}>Zero Collision</span>
                     <span>Deteksi bentrok instan</span>
                   </div>
                 </div>
@@ -6628,23 +6606,23 @@ export default function Dashboard({
                           const st = (eventOnDate.status || '').toLowerCase();
                           if (st === 'terkunci' || st === 'locked') {
                             cellClass += ' has-event locked';
-                            pill = <div className="calendar-cell-pill" style={{ background: '#EF4444', color: '#fff' }}>Terkunci</div>;
+                            pill = <div className="calendar-cell-pill" style={{ background: '#B91C1C', color: '#fff' }}>Terkunci</div>;
                           } else if (st === 'tentative') {
                             cellClass += ' has-event tentative';
                             pill = <div className="calendar-cell-pill" style={{ background: '#F59E0B', color: '#000' }}>Tentative</div>;
                           } else if (st === 'selesai') {
                             cellClass += ' has-event done';
-                            pill = <div className="calendar-cell-pill" style={{ background: '#10B981', color: '#fff' }}>Selesai</div>;
+                            pill = <div className="calendar-cell-pill" style={{ background: '#047857', color: '#fff' }}>Selesai</div>;
                           } else {
                             cellClass += ' has-event';
-                            pill = <div className="calendar-cell-pill" style={{ background: '#3B82F6', color: '#fff' }}>Review</div>;
+                            pill = <div className="calendar-cell-pill" style={{ background: '#1D4ED8', color: '#fff' }}>Review</div>;
                           }
                         } else {
                           if (cellDate < todayZero) {
                             if (!isToday) cellClass += ' inactive';
-                            pill = <div className="calendar-cell-pill" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--text-muted)' }}>Tdk Tersedia</div>;
+                            pill = <div className="calendar-cell-pill" style={{ background: 'var(--adm-bg-subtle)', color: 'var(--adm-text-muted)' }}>Tdk Tersedia</div>;
                           } else {
-                            pill = <div className="calendar-cell-pill" style={{ background: 'rgba(16,185,129,0.15)', color: '#34D399' }}>Tersedia</div>;
+                            pill = <div className="calendar-cell-pill" style={{ background: 'var(--adm-success-bg)', color: 'var(--adm-success)' }}>Tersedia</div>;
                           }
                         }
 
@@ -6675,15 +6653,15 @@ export default function Dashboard({
                                   position: 'absolute',
                                   top: '4px',
                                   right: '4px',
-                                  background: '#EF4444',
+                                  background: '#B91C1C',
                                   color: '#FFF',
                                   fontSize: '0.65rem',
                                   padding: '3px 8px',
                                   borderRadius: '4px',
                                   fontWeight: 800,
-                                  boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                                  boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
                                   zIndex: 10,
-                                  border: '1px solid rgba(255,255,255,0.2)',
+                                  border: '1px solid rgba(255,255,255,0.25)',
                                 }}
                               >
                                 HARI INI
@@ -6702,12 +6680,9 @@ export default function Dashboard({
               {selectedCalDate && (
                 <div
                   id="calendarConflictInspector"
-                  className="ecc-card"
+                  className="ecc-card adm-inspector-card"
                   style={{
                     marginTop: '1.5rem',
-                    border: '1px solid rgba(212,175,55,0.4)',
-                    background: 'linear-gradient(135deg, rgba(212,175,55,0.08), rgba(15,23,42,0.95))',
-                    boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
                   }}
                 >
                   <div
@@ -6792,9 +6767,9 @@ export default function Dashboard({
                               fontSize: '0.85rem',
                               padding: '0.65rem 1rem',
                               borderRadius: 'var(--adm-radius-sm)',
-                              border: '1px solid rgba(239,68,68,0.3)',
-                              background: 'rgba(239,68,68,0.1)',
-                              color: '#FCA5A5',
+                              border: '1px solid rgba(239,68,68,0.35)',
+                              background: 'var(--adm-danger-bg)',
+                              color: 'var(--adm-danger)',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '0.65rem',
@@ -6881,9 +6856,10 @@ export default function Dashboard({
                     filteredAgendaEvents.map((ev) => {
                       const st = (ev.status || '').toLowerCase();
                       let stColor = '#3B82F6';
-                      if (st === 'terkunci' || st === 'locked') stColor = '#EF4444';
-                      else if (st === 'tentative') stColor = '#F59E0B';
-                      else if (st === 'selesai') stColor = '#10B981';
+                      let stBadgeClass = 'badge-review';
+                      if (st === 'terkunci' || st === 'locked') { stColor = '#EF4444'; stBadgeClass = 'badge-locked'; }
+                      else if (st === 'tentative') { stColor = '#F59E0B'; stBadgeClass = 'badge-tentative'; }
+                      else if (st === 'selesai') { stColor = '#10B981'; stBadgeClass = 'badge-available'; }
 
                       return (
                         <div
@@ -6893,7 +6869,7 @@ export default function Dashboard({
                             padding: '1rem',
                             borderLeft: `3px solid ${stColor}`,
                             cursor: 'pointer',
-                            background: 'rgba(255,255,255,0.02)',
+                            background: 'var(--adm-bg-subtle)',
                           }}
                           onClick={() => {
                             setSelectedCalDate(ev.date);
@@ -6914,7 +6890,7 @@ export default function Dashboard({
                                 📍 {ev.venue || ev.lokasi || '-'}
                               </div>
                             </div>
-                            <span className="badge" style={{ background: `${stColor}20`, color: stColor }}>
+                            <span className={`badge ${stBadgeClass}`}>
                               {ev.status || 'Review'}
                             </span>
                           </div>
@@ -7030,7 +7006,7 @@ export default function Dashboard({
                       <TrendingUp style={{ width: 22, height: 22 }} />
                     </div>
                   </div>
-                  <div className="stat-metric-val" style={{ color: '#38BDF8' }} id="cfNetMargin">
+                  <div className="stat-metric-val" style={{ color: 'var(--adm-info)' }} id="cfNetMargin">
                     {cfNetMargin}%
                   </div>
                   <div className="stat-metric-foot">
@@ -7104,7 +7080,7 @@ export default function Dashboard({
                             padding: '0.85rem',
                             borderRadius: '10px',
                             border: '1px solid var(--adm-border)',
-                            background: 'rgba(255,255,255,0.025)',
+                            background: 'var(--adm-bg-subtle)',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
@@ -7114,7 +7090,7 @@ export default function Dashboard({
                         >
                           <div style={{ minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                              <span style={{ fontWeight: 700, color: '#FFF', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '190px' }}>{t.desc || '-'}</span>
+                              <span style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '190px' }}>{t.desc || '-'}</span>
                               {t.proof && <span style={{ fontSize: '0.7rem', color: 'var(--adm-gold)' }}>📎 Bukti</span>}
                             </div>
                             <div style={{ fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>
@@ -7123,7 +7099,7 @@ export default function Dashboard({
                             </div>
                           </div>
                           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                            <div style={{ fontWeight: 800, fontSize: '0.85rem', color: isIn ? '#34D399' : '#F87171' }}>
+                            <div style={{ fontWeight: 800, fontSize: '0.85rem', color: isIn ? 'var(--adm-success)' : 'var(--adm-danger)' }}>
                               {isIn ? '+' : '-'}{formatRupiah(t.amount)}
                             </div>
                             <div style={{ fontSize: '0.68rem', color: 'var(--adm-gold)' }}>Tap untuk Detail →</div>
@@ -7161,7 +7137,7 @@ export default function Dashboard({
                             <tr
                               key={t.id || idx}
                               onClick={() => setSelectedCashflow(t)}
-                              style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}
+                              style={{ borderBottom: '1px solid var(--adm-border)', cursor: 'pointer' }}
                             >
                               <td style={{ padding: '0.75rem' }}>{t.date || '-'}</td>
                               <td style={{ padding: '0.75rem', fontWeight: 600 }}>
@@ -7173,11 +7149,11 @@ export default function Dashboard({
                                   {t.category || (isIn ? 'Kas Masuk' : 'Pengeluaran')}
                                 </span>
                               </td>
-                              <td style={{ padding: '0.75rem', textAlign: 'right', fontWeight: 800, color: isIn ? '#34D399' : '#F87171' }}>
+                              <td style={{ padding: '0.75rem', textAlign: 'right', fontWeight: 800, color: isIn ? 'var(--adm-success)' : 'var(--adm-danger)' }}>
                                 {isIn ? '+' : '-'}{formatRupiah(t.amount)}
                               </td>
                               <td style={{ padding: '0.75rem', textAlign: 'center' }}>
-                                <span className="badge" style={{ background: isIn ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)', color: isIn ? '#34D399' : '#F87171' }}>
+                                <span className="badge" style={{ background: isIn ? 'var(--adm-success-bg)' : 'var(--adm-danger-bg)', color: isIn ? 'var(--adm-success)' : 'var(--adm-danger)' }}>
                                   {t.status || 'Berhasil'}
                                 </span>
                               </td>
@@ -7186,7 +7162,7 @@ export default function Dashboard({
                                   <button
                                     className="btn btn-secondary btn-sm"
                                     onClick={() => handleDeleteCashflow(t.id)}
-                                    style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', color: '#F87171' }}
+                                    style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem', color: 'var(--adm-danger)' }}
                                     title="Hapus Transaksi"
                                   >
                                     Hapus
@@ -7242,13 +7218,13 @@ export default function Dashboard({
                       { name: 'Royal Gold Velvet Tuxedo', colorHex: '#D4AF37', colorName: 'Formal', status: 'Siap Pakai', desc: 'tss (30 Sep 2026)', count: 3 },
                       { name: 'Midnight Navy Peak Lapel Suit', colorHex: '#1E3A8A', colorName: 'Formal', status: 'Siap Pakai', desc: 'Gala Awarding (1 Oct 2026)', count: 5 },
                     ]).map((w, idx) => (
-                      <div key={`mob-w-${idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                      <div key={`mob-w-${idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-                          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '8px', background: w.colorHex || w.warna || '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', border: '1px solid rgba(255,255,255,0.2)' }}>
+                          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '8px', background: w.colorHex || w.warna || '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', border: '1px solid var(--adm-border)' }}>
                             👔
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.92rem' }}>{w.name || w.nama}</div>
+                            <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.92rem' }}>{w.name || w.nama}</div>
                             <div style={{ fontSize: '0.74rem', color: 'var(--adm-gold)' }}>{w.kategori || w.colorName || 'Formal'} • Dipakai {w.count || 1}x</div>
                           </div>
                           <span className={`badge ${w.status === 'Siap Pakai' ? 'badge-available' : 'badge-locked'}`} style={{ flexShrink: 0 }}>
@@ -7281,7 +7257,7 @@ export default function Dashboard({
                                 type="button"
                                 onClick={() => handleDeleteWardrobe(w.db_id)}
                                 className="btn btn-secondary btn-sm"
-                                style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.3)' }}
+                                style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.3)' }}
                               >
                                 🗑️ Hapus
                               </button>
@@ -7296,7 +7272,7 @@ export default function Dashboard({
 
                   <div className="hidden md:block" style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
-                      <thead style={{ background: 'rgba(0, 0, 0, 0.2)', borderBottom: '2px solid rgba(255, 255, 255, 0.1)' }}>
+                      <thead className="adm-thead-muted" style={{ borderBottom: '2px solid var(--adm-border)' }}>
                         <tr>
                           <th style={{ padding: '1rem 0.75rem', color: 'var(--adm-gold)', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.8rem', letterSpacing: '0.5px' }}>Foto</th>
                           <th style={{ padding: '1rem 0.75rem', color: 'var(--adm-gold)', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.8rem', letterSpacing: '0.5px' }}>Kode / Nama Busana</th>
@@ -7315,13 +7291,13 @@ export default function Dashboard({
                           { name: 'Classic Black Shawl Satin', colorHex: '#111827', colorName: 'Black Tie', status: 'Laundry', desc: '25 Sep 2026', count: 2 },
                           { name: 'Batik Tulis Sutra Parang Barong', colorHex: '#92400E', colorName: 'Tradisional', status: 'Siap Pakai', desc: 'Akad Nikah Jawa', count: 4 },
                         ]).map((w, idx) => (
-                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)', background: idx % 2 === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.01)' }}>
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--adm-border)', background: idx % 2 === 0 ? 'transparent' : 'var(--adm-bg-subtle)' }}>
                             <td style={{ padding: '0.85rem 0.75rem' }}>
-                              <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: w.colorHex || w.warna || '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', boxShadow: '0 2px 6px rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.2)' }}>
+                              <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: w.colorHex || w.warna || '#D4AF37', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', boxShadow: '0 2px 6px rgba(0,0,0,0.2)', border: '1px solid var(--adm-border)' }}>
                                 👔
                               </div>
                             </td>
-                            <td style={{ padding: '0.85rem 0.75rem', fontWeight: 700, color: '#FFF' }}>
+                            <td style={{ padding: '0.85rem 0.75rem', fontWeight: 700, color: 'var(--adm-text-primary)' }}>
                               {w.name || w.nama}
                             </td>
                             <td style={{ padding: '0.85rem 0.75rem', color: 'var(--adm-text-secondary)', fontSize: '0.85rem' }}>
@@ -7332,7 +7308,7 @@ export default function Dashboard({
                             </td>
                             <td style={{ padding: '0.85rem 0.75rem' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
-                                <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: w.colorHex || w.warna || '#D4AF37', display: 'inline-block', border: '1px solid rgba(255,255,255,0.3)' }} />
+                                <span style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: w.colorHex || w.warna || '#D4AF37', display: 'inline-block', border: '1px solid var(--adm-border)' }} />
                                 <span>{w.colorName || w.warna || 'Gold'}</span>
                               </div>
                             </td>
@@ -7368,7 +7344,7 @@ export default function Dashboard({
                                     type="button"
                                     onClick={() => handleDeleteWardrobe(w.db_id)}
                                     className="btn btn-secondary btn-sm"
-                                    style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.3)', padding: '0.3rem 0.6rem' }}
+                                    style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.3)', padding: '0.3rem 0.6rem' }}
                                     title="Hapus busana"
                                   >
                                     🗑️ Hapus
@@ -7501,31 +7477,31 @@ export default function Dashboard({
                       Tekan tombol soundboard untuk membunyikan efek suara panggung tanpa latensi:
                     </p>
                   </div>
-                  <span className="badge" style={{ background: 'rgba(56,189,248,0.15)', color: '#38BDF8', border: '1px solid rgba(56,189,248,0.3)' }}>
+                  <span className="badge" style={{ background: 'var(--adm-info-bg)', color: 'var(--adm-info)', border: '1px solid rgba(56,189,248,0.3)' }}>
                     DSP Active
                   </span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem' }}>
-                  <button onClick={playFanfare} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: '#D4AF37' }}>
+                  <button onClick={playFanfare} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: 'var(--adm-gold)' }}>
                     <span style={{ fontSize: '1.3rem' }}>🎺</span>
                     <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--adm-gold)' }}>Fanfare [1]</span>
                   </button>
-                  <button onClick={playDrumRoll} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: '#38BDF8' }}>
+                  <button onClick={playDrumRoll} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: 'var(--adm-info)' }}>
                     <span style={{ fontSize: '1.3rem' }}>🥁</span>
-                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: '#38BDF8' }}>Drumroll [2]</span>
+                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--adm-info)' }}>Drumroll [2]</span>
                   </button>
-                  <button onClick={playApplause} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: '#10B981' }}>
+                  <button onClick={playApplause} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: 'var(--adm-success)' }}>
                     <span style={{ fontSize: '1.3rem' }}>👏</span>
-                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: '#34D399' }}>Applause [3]</span>
+                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--adm-success)' }}>Applause [3]</span>
                   </button>
-                  <button onClick={playChime} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: '#F59E0B' }}>
+                  <button onClick={playChime} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: 'var(--adm-gold)' }}>
                     <span style={{ fontSize: '1.3rem' }}>✨</span>
-                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: '#FBBF24' }}>Chime [4]</span>
+                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--adm-gold)' }}>Chime [4]</span>
                   </button>
-                  <button onClick={playBuzzer} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: '#EF4444' }}>
+                  <button onClick={playBuzzer} className="btn btn-secondary btn-sm" style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', borderColor: 'var(--adm-danger)' }}>
                     <span style={{ fontSize: '1.3rem' }}>🚨</span>
-                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: '#F87171' }}>Buzzer [5]</span>
+                    <span style={{ fontWeight: 800, fontSize: '0.8rem', color: 'var(--adm-danger)' }}>Buzzer [5]</span>
                   </button>
                 </div>
               </div>
@@ -7533,7 +7509,7 @@ export default function Dashboard({
               {/* Master Cue Sheet Table */}
               <div className="ecc-card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--adm-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF' }}>
+                  <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-text-primary)' }}>
                     📁 Daftar Katalog Bank Musik Panggung
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', width: '100%', maxWidth: '420px' }}>
@@ -7566,7 +7542,7 @@ export default function Dashboard({
                   {musicBankList
                     .filter(m => (musicBankCategory === 'all' || m.cat === musicBankCategory) && (musicBankSearch === '' || m.title.toLowerCase().includes(musicBankSearch.toLowerCase()) || m.cue.toLowerCase().includes(musicBankSearch.toLowerCase())))
                     .map((m, idx) => (
-                      <div key={`mob-mb-${idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                      <div key={`mob-mb-${idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
                           <span className="badge">{m.catName}</span>
                           <div style={{ display: 'flex', gap: '0.35rem' }}>
@@ -7581,7 +7557,7 @@ export default function Dashboard({
                             </button>
                             <button
                               className="btn btn-secondary btn-sm"
-                              style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                              style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)' }}
                               onClick={() => {
                                 openThemedConfirm({
                                   title: 'Hapus Lagu dari Bank Musik',
@@ -7605,7 +7581,7 @@ export default function Dashboard({
                             </button>
                           </div>
                         </div>
-                        <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>{m.title}</div>
+                        <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>{m.title}</div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', marginTop: '0.2rem' }}>{m.cue}</div>
                       </div>
                     ))}
@@ -7613,7 +7589,7 @@ export default function Dashboard({
 
                 <div className="hidden md:block" style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
-                    <thead style={{ background: 'rgba(0, 0, 0, 0.2)', borderBottom: '2px solid rgba(255, 255, 255, 0.1)' }}>
+                    <thead className="adm-thead-muted" style={{ borderBottom: '2px solid var(--adm-border)' }}>
                       <tr>
                         <th style={{ padding: '1rem 0.75rem', color: 'var(--adm-gold)', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.8rem' }}>Kategori Cue</th>
                         <th style={{ padding: '1rem 0.75rem', color: 'var(--adm-gold)', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.8rem' }}>Judul Lagu / Backsound</th>
@@ -7625,9 +7601,9 @@ export default function Dashboard({
                       {musicBankList
                         .filter(m => (musicBankCategory === 'all' || m.cat === musicBankCategory) && (musicBankSearch === '' || m.title.toLowerCase().includes(musicBankSearch.toLowerCase()) || m.cue.toLowerCase().includes(musicBankSearch.toLowerCase())))
                         .map((m, idx) => (
-                          <tr key={idx} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.05)', background: idx % 2 === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.01)' }}>
+                          <tr key={idx} style={{ borderBottom: '1px solid var(--adm-border)', background: idx % 2 === 0 ? 'transparent' : 'var(--adm-bg-subtle)' }}>
                             <td style={{ padding: '0.85rem 0.75rem' }}><span className="badge">{m.catName}</span></td>
-                            <td style={{ padding: '0.85rem 0.75rem', fontWeight: 700, color: '#FFF' }}>{m.title}</td>
+                            <td style={{ padding: '0.85rem 0.75rem', fontWeight: 700, color: 'var(--adm-text-primary)' }}>{m.title}</td>
                             <td style={{ padding: '0.85rem 0.75rem', fontSize: '0.85rem', color: 'var(--adm-text-secondary)' }}>{m.cue}</td>
                             <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>
                               <div style={{ display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -7643,7 +7619,7 @@ export default function Dashboard({
                                 </button>
                                 <button
                                   className="btn btn-secondary btn-sm"
-                                  style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                                  style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)' }}
                                   onClick={() => {
                                     openThemedConfirm({
                                       title: 'Hapus Lagu dari Bank Musik',
@@ -7715,10 +7691,10 @@ export default function Dashboard({
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '0.75rem' }}>
                   {soundboardList.map((item, idx) => (
-                    <div key={`mb-sb-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                    <div key={`mb-sb-${item.id || idx}`} style={{ padding: '0.85rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                        <strong style={{ color: '#FFF', fontSize: '0.9rem' }}>{item.icon || '🎵'} {item.name}</strong>
-                        <kbd style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.15)', padding: '0.15rem 0.45rem', borderRadius: '4px', color: '#38BDF8', fontSize: '0.75rem' }}>
+                        <strong style={{ color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>{item.icon || '🎵'} {item.name}</strong>
+                        <kbd className="adm-kbd">
                           {item.key || item.shortcut || (idx + 1)}
                         </kbd>
                       </div>
@@ -7739,7 +7715,7 @@ export default function Dashboard({
                         >
                           ✏️
                         </button>
-                        <button type="button" className="btn btn-secondary btn-sm" style={{ color: '#F87171' }} onClick={() => handleDeleteSoundboard(idx)}>🗑️</button>
+                        <button type="button" className="btn btn-secondary btn-sm" style={{ color: 'var(--adm-danger)' }} onClick={() => handleDeleteSoundboard(idx)}>🗑️</button>
                       </div>
                     </div>
                   ))}
@@ -7836,7 +7812,7 @@ export default function Dashboard({
                             required
                             value={mcName}
                             onChange={(e) => setMcName(e.target.value)}
-                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                           />
                         </div>
                         <div className="form-group">
@@ -7850,7 +7826,7 @@ export default function Dashboard({
                             required
                             value="vanya@mcconnect.id"
                             readOnly
-                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#94A3B8' }}
+                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-muted)' }}
                           />
                         </div>
                       </div>
@@ -7867,7 +7843,7 @@ export default function Dashboard({
                           value={mcBio}
                           onChange={(e) => setMcBio(e.target.value)}
                           placeholder="Master of Ceremony profesional berbasis di Jakarta & Surabaya..."
-                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF', minHeight: '90px' }}
+                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)', minHeight: '90px' }}
                         />
                       </div>
 
@@ -7883,7 +7859,7 @@ export default function Dashboard({
                             value={mcStatEvents}
                             onChange={(e) => setMcStatEvents(e.target.value)}
                             placeholder="500+ Acara Sukses"
-                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                           />
                         </div>
                         <div className="form-group">
@@ -7897,7 +7873,7 @@ export default function Dashboard({
                             value={mcStatYears}
                             onChange={(e) => setMcStatYears(e.target.value)}
                             placeholder="8+ Tahun Pengalaman"
-                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                           />
                         </div>
                       </div>
@@ -7913,7 +7889,7 @@ export default function Dashboard({
                           value={mcSpec}
                           onChange={(e) => setMcSpec(e.target.value)}
                           placeholder="Luxury Wedding, Corporate Gala, Awarding Night, Hybrid Tech Summit, Festival Musik"
-                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                         />
                       </div>
 
@@ -8022,7 +7998,7 @@ export default function Dashboard({
                       <div className="ecc-card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span>Kelola Paket Layanan & Harga Panggung</span>
                         {cmsDraftDirty.packages && (
-                          <span className="badge" style={{ background: 'rgba(245,158,11,0.2)', color: '#FBBF24', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
+                          <span className="badge" style={{ background: 'var(--adm-warning-bg)', color: 'var(--adm-gold)', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
                             Draft — Belum Disimpan
                           </span>
                         )}
@@ -8139,7 +8115,7 @@ export default function Dashboard({
                             placeholder={'Bilingual ID/EN\nGladi Bersih H-1\nCustom Script & Rundown'}
                             value={packageForm.featuresText}
                             onChange={(e) => setPackageForm({ ...packageForm, featuresText: e.target.value })}
-                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                            style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                           />
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
@@ -8160,7 +8136,7 @@ export default function Dashboard({
                     ) : (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                         {cmsPackages.map((pkg, idx) => (
-                          <div key={pkg.id || idx} className="ecc-card" style={{ border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
+                          <div key={pkg.id || idx} className="ecc-card" style={{ border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
                             <div>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.25rem' }}>
                                 <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
@@ -8173,7 +8149,7 @@ export default function Dashboard({
                               <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)', marginBottom: '0.35rem' }}>
                                 {pkg.category || 'Standard'} • {pkg.duration || 'Max. 4 Jam'}
                               </div>
-                              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#34D399', marginBottom: '0.5rem' }}>
+                              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--adm-success)', marginBottom: '0.5rem' }}>
                                 {formatRupiah(pkg.price)}
                               </div>
                               {Array.isArray(pkg.features) && pkg.features.length > 0 ? (
@@ -8188,7 +8164,7 @@ export default function Dashboard({
                                 </p>
                               )}
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--adm-border)' }}>
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
@@ -8210,7 +8186,7 @@ export default function Dashboard({
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
-                                style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                                style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)' }}
                                 onClick={() => handleDeletePackage(idx)}
                               >
                                 🗑️ Hapus
@@ -8232,7 +8208,7 @@ export default function Dashboard({
                       <div className="ecc-card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span>⚖️ Kebijakan, Syarat & Ketentuan (T&C) & FAQ</span>
                         {cmsDraftDirty.policies && (
-                          <span className="badge" style={{ background: 'rgba(245,158,11,0.2)', color: '#FBBF24', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
+                          <span className="badge" style={{ background: 'var(--adm-warning-bg)', color: 'var(--adm-gold)', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
                             Draft — Belum Disimpan
                           </span>
                         )}
@@ -8281,7 +8257,7 @@ export default function Dashboard({
                             setCmsPolicies({ ...cmsPolicies, terms: e.target.value });
                             setCmsDraftDirty((prev) => ({ ...prev, policies: true }));
                           }}
-                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                         />
                       </div>
 
@@ -8297,7 +8273,7 @@ export default function Dashboard({
                             setCmsPolicies({ ...cmsPolicies, refund: e.target.value });
                             setCmsDraftDirty((prev) => ({ ...prev, policies: true }));
                           }}
-                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                         />
                       </div>
 
@@ -8329,13 +8305,13 @@ export default function Dashboard({
                         ) : (
                           <div className="space-y-3">
                             {cmsPolicies.faqs.map((faq, fIdx) => (
-                              <div key={fIdx} style={{ padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                              <div key={fIdx} style={{ padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--adm-gold)' }}>FAQ #{fIdx + 1}</span>
                                   <button
                                     type="button"
                                     className="btn btn-secondary btn-sm"
-                                    style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)', padding: '0.15rem 0.5rem' }}
+                                    style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)', padding: '0.15rem 0.5rem' }}
                                     onClick={() => {
                                       setCmsPolicies((prev) => ({
                                         ...prev,
@@ -8374,7 +8350,7 @@ export default function Dashboard({
                                     }));
                                     setCmsDraftDirty((prev) => ({ ...prev, policies: true }));
                                   }}
-                                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                                 />
                               </div>
                             ))}
@@ -8400,7 +8376,7 @@ export default function Dashboard({
                       <div className="ecc-card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span>📁 Informasi Resmi Press Kit MC</span>
                         {cmsDraftDirty.presskit && (
-                          <span className="badge" style={{ background: 'rgba(245,158,11,0.2)', color: '#FBBF24', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
+                          <span className="badge" style={{ background: 'var(--adm-warning-bg)', color: 'var(--adm-gold)', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
                             Draft — Belum Disimpan
                           </span>
                         )}
@@ -8452,7 +8428,7 @@ export default function Dashboard({
                           className="form-textarea"
                           value={cmsPressKit.bio || ''}
                           onChange={(e) => setCmsPressKit({ ...cmsPressKit, bio: e.target.value })}
-                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                          style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                         />
                       </div>
 
@@ -8472,7 +8448,7 @@ export default function Dashboard({
                               className="form-textarea"
                               value={cmsPressKit[s.key] || ''}
                               onChange={(e) => setCmsPressKit({ ...cmsPressKit, [s.key]: e.target.value })}
-                              style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                              style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                             />
                           </div>
                         ))}
@@ -8517,7 +8493,7 @@ export default function Dashboard({
                       <div className="ecc-card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <span>🎤 Daftar Technical & Hospitality Riders</span>
                         {cmsDraftDirty.riders && (
-                          <span className="badge" style={{ background: 'rgba(245,158,11,0.2)', color: '#FBBF24', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
+                          <span className="badge" style={{ background: 'var(--adm-warning-bg)', color: 'var(--adm-gold)', border: '1px solid rgba(245,158,11,0.4)', fontSize: '0.7rem' }}>
                             Draft — Belum Disimpan
                           </span>
                         )}
@@ -8603,7 +8579,7 @@ export default function Dashboard({
                               placeholder="2x Wireless Handheld Mic (Shure / Sennheiser UHF)..."
                               value={riderForm.notes}
                               onChange={(e) => setRiderForm({ ...riderForm, notes: e.target.value })}
-                              style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                              style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                             />
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
@@ -8625,14 +8601,14 @@ export default function Dashboard({
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {cmsRiders.map((rider) => (
-                          <div key={rider.id || rider.db_id} className="ecc-card" style={{ border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.02)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
+                          <div key={rider.id || rider.db_id} className="ecc-card" style={{ border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
                             <div>
                               <h4 style={{ fontWeight: 800, color: 'var(--adm-gold)', marginBottom: '0.5rem' }}>{rider.title}</h4>
                               <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', whiteSpace: 'pre-line', margin: 0, lineHeight: 1.6 }}>
                                 {rider.notes || '-'}
                               </p>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--adm-border)' }}>
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
@@ -8647,7 +8623,7 @@ export default function Dashboard({
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
-                                style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                                style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)' }}
                                 onClick={() => handleDeleteRider(rider.db_id)}
                               >
                                 🗑️ Hapus
@@ -8713,7 +8689,7 @@ export default function Dashboard({
                                     <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
                                       {item.caption || 'Dokumentasi Panggung'}
                                     </div>
-                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem', paddingTop: '0.35rem', borderTop: '1px solid var(--adm-border)' }}>
                                       {item.db_id && (
                                         <button
                                           type="button"
@@ -8729,7 +8705,7 @@ export default function Dashboard({
                                       <button
                                         type="button"
                                         className="btn btn-secondary btn-sm"
-                                        style={{ color: '#F87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                                        style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.35)' }}
                                         onClick={() => handleDeleteGalleryItem(item, idx)}
                                       >
                                         🗑️ Hapus
@@ -8791,7 +8767,7 @@ export default function Dashboard({
                   className="form-select"
                   value={webSubTab}
                   onChange={(e) => setWebSubTab(e.target.value as any)}
-                  style={{ width: '100%', padding: '0.7rem 0.85rem', fontWeight: 700, borderColor: 'var(--adm-gold)', background: 'var(--adm-bg-surface)', color: '#FFF', borderRadius: '10px' }}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', fontWeight: 700, borderColor: 'var(--adm-gold)', background: 'var(--adm-bg-surface)', color: 'var(--adm-text-primary)', borderRadius: '10px' }}
                 >
                   <option value="web-payment">💳 Pembayaran & QRIS</option>
                   <option value="cms-categories">📅 Kategori Acara</option>
@@ -8860,7 +8836,7 @@ export default function Dashboard({
               {webSubTab === 'web-payment' && (
                 <div className="cms-subpanel active" id="web-payment">
                   <div className="ecc-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
                       <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>Rekening Bank</h2>
                       <button type="button" className="btn btn-secondary btn-sm" onClick={addBankAccount}>
                         + Tambah Rekening Lain
@@ -8877,8 +8853,8 @@ export default function Dashboard({
                             flexWrap: 'wrap',
                             alignItems: 'flex-end',
                             padding: '1rem',
-                            background: 'rgba(255,255,255,0.02)',
-                            border: '1px solid rgba(255,255,255,0.1)',
+                            background: 'var(--adm-bg-subtle)',
+                            border: '1px solid var(--adm-border)',
                             borderRadius: '8px',
                           }}
                         >
@@ -8926,9 +8902,9 @@ export default function Dashboard({
                               className="btn btn-danger btn-sm"
                               onClick={() => removeBankAccount(idx)}
                               style={{
-                                background: '#ffffff',
-                                color: '#0f172a',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                background: 'var(--adm-danger-bg)',
+                                color: 'var(--adm-danger)',
+                                border: '1px solid rgba(239, 68, 68, 0.35)',
                                 borderRadius: '6px',
                                 fontWeight: 600,
                                 padding: '0.4rem 0.8rem',
@@ -8937,7 +8913,6 @@ export default function Dashboard({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
                               }}
                             >
                               Hapus
@@ -8949,7 +8924,7 @@ export default function Dashboard({
                   </div>
 
                   <div className="ecc-card" style={{ marginTop: '1.5rem' }}>
-                    <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '0.75rem' }}>
+                    <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
                       QRIS Statis
                     </h2>
                     <p style={{ fontSize: '0.85rem', color: 'var(--text-muted, #94A3B8)', marginBottom: '1rem' }}>
@@ -9003,15 +8978,15 @@ export default function Dashboard({
                         </div>
                       </div>
                     </div>
-                    <div style={{ marginTop: '1.25rem', textAlign: 'center', padding: '1.5rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.1)' }}>
-                      <div style={{ marginBottom: '0.5rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary, #94A3B8)' }}>
+                    <div style={{ marginTop: '1.25rem', textAlign: 'center', padding: '1.5rem', background: 'var(--adm-bg-subtle)', borderRadius: '8px', border: '1px dashed var(--adm-border)' }}>
+                      <div style={{ marginBottom: '0.5rem', fontSize: '0.8rem', fontWeight: 600, color: 'var(--adm-text-secondary)' }}>
                         Pratinjau Gambar QRIS:
                       </div>
                       <img
                         id="previewQrisImg"
                         src={qrisUrl || 'data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22200%22%3E%3Crect%20width%3D%22200%22%20height%3D%22200%22%20fill%3D%22%23e2e8f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22bold%22%20fill%3D%22%2364748b%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%3EQRIS%20Preview%3C%2Ftext%3E%3C%2Fsvg%3E'}
                         alt="QRIS Preview"
-                        style={{ width: '200px', height: '200px', objectFit: 'contain', background: '#FFF', padding: '0.5rem', borderRadius: '8px', display: 'inline-block' }}
+                        style={{ width: '200px', height: '200px', objectFit: 'contain', background: '#FFF', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--adm-border)', display: 'inline-block' }}
                       />
                     </div>
                   </div>
@@ -9052,7 +9027,7 @@ export default function Dashboard({
                           />
                           <select
                             className="form-select"
-                            style={{ width: '80px', padding: '0.4rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: '#FFF' }}
+                            style={{ width: '80px', padding: '0.4rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: 'var(--adm-text-primary)' }}
                             title="Pilih Icon"
                             value={cat.icon || '✨'}
                             onChange={(e) => updateEventCategory(idx, 'icon', e.target.value)}
@@ -9066,9 +9041,9 @@ export default function Dashboard({
                             className="btn btn-danger btn-sm"
                             onClick={() => removeEventCategory(idx)}
                             style={{
-                              background: '#ffffff',
-                              color: '#0f172a',
-                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              background: 'var(--adm-danger-bg)',
+                              color: 'var(--adm-danger)',
+                              border: '1px solid rgba(239, 68, 68, 0.35)',
                               borderRadius: '6px',
                               fontWeight: 600,
                               padding: '0.4rem 0.8rem',
@@ -9077,7 +9052,6 @@ export default function Dashboard({
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
                             }}
                           >
                             Hapus
@@ -9127,7 +9101,7 @@ export default function Dashboard({
                           />
                           <select
                             className="form-select"
-                            style={{ width: '80px', padding: '0.4rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: '#FFF' }}
+                            style={{ width: '80px', padding: '0.4rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', color: 'var(--adm-text-primary)' }}
                             title="Pilih Icon"
                             value={c.icon || '⭐'}
                             onChange={(e) => updateClientCategory(idx, 'icon', e.target.value)}
@@ -9141,9 +9115,9 @@ export default function Dashboard({
                             className="btn btn-danger btn-sm"
                             onClick={() => removeClientCategory(idx)}
                             style={{
-                              background: '#ffffff',
-                              color: '#0f172a',
-                              border: '1px solid rgba(255, 255, 255, 0.2)',
+                              background: 'var(--adm-danger-bg)',
+                              color: 'var(--adm-danger)',
+                              border: '1px solid rgba(239, 68, 68, 0.35)',
                               borderRadius: '6px',
                               fontWeight: 600,
                               padding: '0.4rem 0.8rem',
@@ -9152,7 +9126,6 @@ export default function Dashboard({
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
                             }}
                           >
                             Hapus
@@ -9226,7 +9199,7 @@ export default function Dashboard({
                           .replace(/\{mc_name\}/g, mcName || 'MC Arkanza');
 
                         return (
-                          <div key={idx} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem' }}>
+                          <div key={idx} style={{ background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem' }}>
                             <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
                               <input
                                 type="text"
@@ -9241,9 +9214,9 @@ export default function Dashboard({
                                 className="btn btn-danger btn-sm"
                                 onClick={() => removeWaTemplate(idx)}
                                 style={{
-                                  background: '#ffffff',
-                                  color: '#0f172a',
-                                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                                  background: 'var(--adm-danger-bg)',
+                                  color: 'var(--adm-danger)',
+                                  border: '1px solid rgba(239, 68, 68, 0.35)',
                                   borderRadius: '6px',
                                   fontWeight: 600,
                                   padding: '0.4rem 0.8rem',
@@ -9252,7 +9225,6 @@ export default function Dashboard({
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
                                 }}
                               >
                                 Hapus
@@ -9274,14 +9246,14 @@ export default function Dashboard({
                                       padding: '0.2rem 0.5rem',
                                       borderRadius: '6px',
                                       fontSize: '0.72rem',
-                                      background: 'rgba(212,175,55,0.12)',
-                                      border: '1px solid rgba(212,175,55,0.35)',
-                                      color: '#FDE68A',
+                                      background: 'var(--adm-warning-bg)',
+                                      border: '1px solid rgba(180,83,9,0.35)',
+                                      color: 'var(--adm-gold)',
                                       cursor: 'pointer',
                                     }}
                                     title={`Sisipkan ${v.label}`}
                                   >
-                                    {v.code} <span style={{ opacity: 0.7 }}>({v.label})</span>
+                                    {v.code} <span style={{ opacity: 0.85 }}>({v.label})</span>
                                   </button>
                                 ))}
                               </div>
@@ -9297,7 +9269,7 @@ export default function Dashboard({
                             />
 
                             {tpl.message && (
-                              <div style={{ marginTop: '0.55rem', padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', fontSize: '0.76rem', color: '#A7F3D0' }}>
+                              <div style={{ marginTop: '0.55rem', padding: '0.6rem 0.75rem', borderRadius: '8px', background: 'var(--adm-success-bg)', border: '1px solid rgba(16,185,129,0.28)', fontSize: '0.76rem', color: 'var(--adm-text-primary)' }}>
                                 <strong>Pratinjau:</strong> {previewMsg}
                               </div>
                             )}
@@ -9332,18 +9304,18 @@ export default function Dashboard({
                   </div>
                   <div className="grid-2col" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem' }}>
                     {/* Kategori Pemasukan */}
-                    <div className="ecc-card" style={{ borderTop: '3px solid #10B981', background: 'linear-gradient(180deg, rgba(16,185,129,0.05) 0%, rgba(20,11,11,0.6) 100%)' }}>
+                    <div className="ecc-card adm-success-top-card" style={{ borderTop: '3px solid var(--adm-success)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(16,185,129,0.2)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <div style={{ background: 'rgba(16,185,129,0.2)', color: '#10B981', width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 15px rgba(16,185,129,0.3)' }}>
+                          <div style={{ background: 'var(--adm-success-bg)', color: 'var(--adm-success)', width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             💰
                           </div>
-                          <h3 style={{ fontSize: '1.05rem', margin: 0, color: '#10B981', fontWeight: 800 }}>Kategori Pemasukan</h3>
+                          <h3 style={{ fontSize: '1.05rem', margin: 0, color: 'var(--adm-success)', fontWeight: 800 }}>Kategori Pemasukan</h3>
                         </div>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          style={{ borderColor: 'rgba(16,185,129,0.4)', color: '#10B981' }}
+                          style={{ borderColor: 'rgba(16,185,129,0.4)', color: 'var(--adm-success)' }}
                           onClick={addCashflowIncomeCategory}
                         >
                           + Tambah
@@ -9351,7 +9323,7 @@ export default function Dashboard({
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginBottom: '1.25rem', maxHeight: '350px', overflowY: 'auto' }}>
                         {cashflowIncomeCategories.map((c, idx) => (
-                          <div key={idx} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(255,255,255,0.02)', padding: '0.5rem', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                          <div key={idx} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'var(--adm-bg-subtle)', padding: '0.5rem', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
                             <input
                               type="color"
                               value={c.warna || '#10B981'}
@@ -9372,9 +9344,9 @@ export default function Dashboard({
                               className="btn btn-danger btn-sm"
                               onClick={() => removeCashflowIncomeCategory(idx)}
                               style={{
-                                background: '#ffffff',
-                                color: '#0f172a',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                background: 'var(--adm-danger-bg)',
+                                color: 'var(--adm-danger)',
+                                border: '1px solid rgba(239, 68, 68, 0.35)',
                                 borderRadius: '6px',
                                 fontWeight: 600,
                                 padding: '0.4rem 0.8rem',
@@ -9383,7 +9355,6 @@ export default function Dashboard({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
                               }}
                             >
                               Hapus
@@ -9400,7 +9371,7 @@ export default function Dashboard({
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"
-                          style={{ background: '#10B981', color: '#0B101E', border: 'none', fontWeight: 700 }}
+                          style={{ background: '#047857', color: '#FFFFFF', border: 'none', fontWeight: 700 }}
                           onClick={handleSaveCashflowCategories}
                         >
                           Simpan Pemasukan
@@ -9409,18 +9380,18 @@ export default function Dashboard({
                     </div>
 
                     {/* Kategori Pengeluaran */}
-                    <div className="ecc-card" style={{ borderTop: '3px solid #EF4444', background: 'linear-gradient(180deg, rgba(239,68,68,0.05) 0%, rgba(20,11,11,0.6) 100%)' }}>
+                    <div className="ecc-card adm-danger-top-card" style={{ borderTop: '3px solid var(--adm-danger)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(239,68,68,0.2)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <div style={{ background: 'rgba(239,68,68,0.2)', color: '#EF4444', width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 15px rgba(239,68,68,0.3)' }}>
+                          <div style={{ background: 'var(--adm-danger-bg)', color: 'var(--adm-danger)', width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             💸
                           </div>
-                          <h3 style={{ fontSize: '1.05rem', margin: 0, color: '#EF4444', fontWeight: 800 }}>Kategori Pengeluaran</h3>
+                          <h3 style={{ fontSize: '1.05rem', margin: 0, color: 'var(--adm-danger)', fontWeight: 800 }}>Kategori Pengeluaran</h3>
                         </div>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          style={{ borderColor: 'rgba(239,68,68,0.4)', color: '#FCA5A5' }}
+                          style={{ borderColor: 'rgba(239,68,68,0.4)', color: 'var(--adm-danger)' }}
                           onClick={addCashflowExpenseCategory}
                         >
                           + Tambah
@@ -9428,7 +9399,7 @@ export default function Dashboard({
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginBottom: '1.25rem', maxHeight: '350px', overflowY: 'auto' }}>
                         {cashflowExpenseCategories.map((c, idx) => (
-                          <div key={idx} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(255,255,255,0.02)', padding: '0.5rem', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                          <div key={idx} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'var(--adm-bg-subtle)', padding: '0.5rem', border: '1px solid var(--adm-border)', borderRadius: '8px' }}>
                             <input
                               type="color"
                               value={c.warna || '#EF4444'}
@@ -9449,9 +9420,9 @@ export default function Dashboard({
                               className="btn btn-danger btn-sm"
                               onClick={() => removeCashflowExpenseCategory(idx)}
                               style={{
-                                background: '#ffffff',
-                                color: '#0f172a',
-                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                background: 'var(--adm-danger-bg)',
+                                color: 'var(--adm-danger)',
+                                border: '1px solid rgba(239, 68, 68, 0.35)',
                                 borderRadius: '6px',
                                 fontWeight: 600,
                                 padding: '0.4rem 0.8rem',
@@ -9460,7 +9431,6 @@ export default function Dashboard({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
                               }}
                             >
                               Hapus
@@ -9477,7 +9447,7 @@ export default function Dashboard({
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"
-                          style={{ background: '#EF4444', color: '#fff', border: 'none', fontWeight: 700 }}
+                          style={{ background: '#B91C1C', color: '#FFFFFF', border: 'none', fontWeight: 700 }}
                           onClick={handleSaveCashflowCategories}
                         >
                           Simpan Pengeluaran
@@ -9503,7 +9473,7 @@ export default function Dashboard({
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem', marginTop: '1.25rem' }}>
                       {/* 1. Logo Web & Invoice */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
+                      <div style={{ background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--adm-gold)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span>🌐</span> Logo Brand / Web & Invoice
                         </div>
@@ -9534,19 +9504,19 @@ export default function Dashboard({
                             style={{ padding: '0.35rem 0.6rem', width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
-                        <div style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.1)', textAlign: 'center' }}>
+                        <div style={{ padding: '0.75rem', background: 'var(--adm-bg-surface)', borderRadius: '6px', border: '1px dashed var(--adm-border)', textAlign: 'center' }}>
                           <div style={{ marginBottom: '0.4rem', fontSize: '0.75rem', color: 'var(--adm-text-secondary)' }}>Pratinjau Logo Web:</div>
                           {webLogoUrl ? (
-                            <img src={webLogoUrl} alt="Web Logo" style={{ maxHeight: '60px', maxWidth: '100%', objectFit: 'contain', background: '#FFF', padding: '0.4rem', borderRadius: '4px', display: 'inline-block' }} />
+                            <img src={webLogoUrl} alt="Web Logo" style={{ maxHeight: '60px', maxWidth: '100%', objectFit: 'contain', background: '#FFF', padding: '0.4rem', borderRadius: '4px', border: '1px solid var(--adm-border)', display: 'inline-block' }} />
                           ) : (
-                            <div style={{ padding: '1rem', color: '#64748B', fontSize: '0.8rem' }}>Belum ada logo</div>
+                            <div style={{ padding: '1rem', color: 'var(--adm-text-muted)', fontSize: '0.8rem' }}>Belum ada logo</div>
                           )}
                         </div>
                       </div>
 
                       {/* 2. Logo Installer PC (Desktop PWA) */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#60A5FA', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--adm-info)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span>💻</span> Logo Installer PC (Desktop PWA)
                         </div>
                         <p style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', margin: '0 0 1rem' }}>
@@ -9576,19 +9546,19 @@ export default function Dashboard({
                             style={{ padding: '0.35rem 0.6rem', width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
-                        <div style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.1)', textAlign: 'center' }}>
+                        <div style={{ padding: '0.75rem', background: 'var(--adm-bg-surface)', borderRadius: '6px', border: '1px dashed var(--adm-border)', textAlign: 'center' }}>
                           <div style={{ marginBottom: '0.4rem', fontSize: '0.75rem', color: 'var(--adm-text-secondary)' }}>Pratinjau Ikon Installer PC:</div>
                           {logoPcUrl ? (
-                            <img src={logoPcUrl} alt="PC Icon" style={{ width: '64px', height: '64px', objectFit: 'contain', background: '#0F172A', padding: '0.4rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', display: 'inline-block' }} />
+                            <img src={logoPcUrl} alt="PC Icon" style={{ width: '64px', height: '64px', objectFit: 'contain', background: '#0F172A', padding: '0.4rem', borderRadius: '12px', border: '1px solid var(--adm-border)', display: 'inline-block' }} />
                           ) : (
-                            <div style={{ padding: '1rem', color: '#64748B', fontSize: '0.8rem' }}>Default PC Icon</div>
+                            <div style={{ padding: '1rem', color: 'var(--adm-text-muted)', fontSize: '0.8rem' }}>Default PC Icon</div>
                           )}
                         </div>
                       </div>
 
                       {/* 3. Logo Installer HP (Mobile PWA) */}
-                      <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#34D399', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div style={{ background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '8px', padding: '1rem', boxSizing: 'border-box', minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--adm-success)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span>📱</span> Logo Installer HP (Mobile PWA & App Shortcut)
                         </div>
                         <p style={{ fontSize: '0.78rem', color: 'var(--adm-text-secondary)', margin: '0 0 1rem' }}>
@@ -9618,12 +9588,12 @@ export default function Dashboard({
                             style={{ padding: '0.35rem 0.6rem', width: '100%', boxSizing: 'border-box' }}
                           />
                         </div>
-                        <div style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.1)', textAlign: 'center' }}>
+                        <div style={{ padding: '0.75rem', background: 'var(--adm-bg-surface)', borderRadius: '6px', border: '1px dashed var(--adm-border)', textAlign: 'center' }}>
                           <div style={{ marginBottom: '0.4rem', fontSize: '0.75rem', color: 'var(--adm-text-secondary)' }}>Pratinjau Ikon Installer HP:</div>
                           {logoHpUrl ? (
-                            <img src={logoHpUrl} alt="HP Icon" style={{ width: '64px', height: '64px', objectFit: 'contain', background: '#0F172A', padding: '0.4rem', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', display: 'inline-block' }} />
+                            <img src={logoHpUrl} alt="HP Icon" style={{ width: '64px', height: '64px', objectFit: 'contain', background: '#0F172A', padding: '0.4rem', borderRadius: '16px', border: '1px solid var(--adm-border)', display: 'inline-block' }} />
                           ) : (
-                            <div style={{ padding: '1rem', color: '#64748B', fontSize: '0.8rem' }}>Default HP Icon</div>
+                            <div style={{ padding: '1rem', color: 'var(--adm-text-muted)', fontSize: '0.8rem' }}>Default HP Icon</div>
                           )}
                         </div>
                       </div>
@@ -9650,9 +9620,9 @@ export default function Dashboard({
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.5rem', alignItems: 'start' }}>
                     {/* Card Form Ganti Password */}
                     <div className="ecc-card">
-                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '0.75rem' }}>
+                      <div className="ecc-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
                         <div>
-                          <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+                          <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>
                             <span style={{ fontSize: '1.25rem', marginRight: '0.4rem' }}>🔒</span> Ganti Kata Sandi Master MC
                           </div>
                           <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', margin: '0.25rem 0 0' }}>
@@ -9666,7 +9636,7 @@ export default function Dashboard({
                         {/* Sandi Saat Ini */}
                         <div className="form-group" style={{ marginBottom: '1.25rem' }}>
                           <label className="form-label" style={{ fontWeight: 600, display: 'block', marginBottom: '0.4rem', color: 'var(--adm-text-secondary)', fontSize: '0.85rem' }}>
-                            Kata Sandi Saat Ini <span style={{ color: '#EF4444' }}>*</span>
+                            Kata Sandi Saat Ini <span style={{ color: 'var(--adm-danger)' }}>*</span>
                           </label>
                           <div style={{ position: 'relative' }}>
                             <input
@@ -9676,7 +9646,7 @@ export default function Dashboard({
                               required
                               value={currPassword}
                               onChange={(e) => setCurrPassword(e.target.value)}
-                              style={{ width: '100%', paddingRight: '2.5rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                              style={{ width: '100%', paddingRight: '2.5rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                             />
                             <button
                               type="button"
@@ -9691,7 +9661,7 @@ export default function Dashboard({
                         {/* Sandi Baru */}
                         <div className="form-group" style={{ marginBottom: '1.25rem' }}>
                           <label className="form-label" style={{ fontWeight: 600, display: 'block', marginBottom: '0.4rem', color: 'var(--adm-text-secondary)', fontSize: '0.85rem' }}>
-                            Kata Sandi Baru <span style={{ color: '#EF4444' }}>*</span>
+                            Kata Sandi Baru <span style={{ color: 'var(--adm-danger)' }}>*</span>
                           </label>
                           <div style={{ position: 'relative' }}>
                             <input
@@ -9702,7 +9672,7 @@ export default function Dashboard({
                               required
                               value={newPassword}
                               onChange={(e) => setNewPassword(e.target.value)}
-                              style={{ width: '100%', paddingRight: '2.5rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                              style={{ width: '100%', paddingRight: '2.5rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                             />
                             <button
                               type="button"
@@ -9713,7 +9683,7 @@ export default function Dashboard({
                             </button>
                           </div>
                           {newPassword && (
-                            <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: newPassword.length >= 8 ? '#34D399' : '#F87171' }}>
+                            <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: newPassword.length >= 8 ? 'var(--adm-success)' : 'var(--adm-danger)' }}>
                               Kekuatan: {newPassword.length >= 10 ? 'Kuat (Optimal)' : newPassword.length >= 8 ? 'Cukup' : 'Terlalu Pendek'}
                             </div>
                           )}
@@ -9722,7 +9692,7 @@ export default function Dashboard({
                         {/* Konfirmasi Sandi Baru */}
                         <div className="form-group" style={{ marginBottom: '1.5rem' }}>
                           <label className="form-label" style={{ fontWeight: 600, display: 'block', marginBottom: '0.4rem', color: 'var(--adm-text-secondary)', fontSize: '0.85rem' }}>
-                            Ulangi Kata Sandi Baru <span style={{ color: '#EF4444' }}>*</span>
+                            Ulangi Kata Sandi Baru <span style={{ color: 'var(--adm-danger)' }}>*</span>
                           </label>
                           <div style={{ position: 'relative' }}>
                             <input
@@ -9733,7 +9703,7 @@ export default function Dashboard({
                               required
                               value={confirmPassword}
                               onChange={(e) => setConfirmPassword(e.target.value)}
-                              style={{ width: '100%', paddingRight: '2.5rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: '#FFF' }}
+                              style={{ width: '100%', paddingRight: '2.5rem', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem', color: 'var(--adm-text-primary)' }}
                             />
                             <button
                               type="button"
@@ -9744,7 +9714,7 @@ export default function Dashboard({
                             </button>
                           </div>
                           {confirmPassword && (
-                            <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: newPassword === confirmPassword ? '#34D399' : '#F87171' }}>
+                            <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: newPassword === confirmPassword ? 'var(--adm-success)' : 'var(--adm-danger)' }}>
                               {newPassword === confirmPassword ? '✓ Kata sandi cocok' : '✗ Kata sandi tidak cocok'}
                             </div>
                           )}
@@ -9771,9 +9741,9 @@ export default function Dashboard({
                     </div>
 
                     {/* Card Tips & Info Keamanan */}
-                    <div className="ecc-card" style={{ borderLeft: '4px solid var(--adm-gold)', background: 'linear-gradient(135deg, rgba(212,175,55,0.06), rgba(15,23,42,0.95))' }}>
+                    <div className="ecc-card adm-security-tips-card" style={{ borderLeft: '4px solid var(--adm-gold)' }}>
                       <div className="ecc-card-header" style={{ marginBottom: '1rem' }}>
-                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+                        <div className="ecc-card-title" style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>
                           <span style={{ fontSize: '1.2rem', marginRight: '0.4rem' }}>🛡️</span> Panduan Keamanan Akun
                         </div>
                       </div>
@@ -9781,27 +9751,27 @@ export default function Dashboard({
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
                           <span style={{ color: 'var(--adm-gold)', fontSize: '1.1rem', flexShrink: 0 }}>🔑</span>
                           <div>
-                            <strong style={{ color: '#FFF', display: 'block' }}>Gunakan Sandi Kuat</strong>
+                            <strong style={{ color: 'var(--adm-text-primary)', display: 'block' }}>Gunakan Sandi Kuat</strong>
                             Kombinasikan minimal 8 karakter dengan huruf kapital, angka, dan simbol untuk proteksi optimal.
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                          <span style={{ color: '#38BDF8', fontSize: '1.1rem', flexShrink: 0 }}>🔒</span>
+                          <span style={{ color: 'var(--adm-info)', fontSize: '1.1rem', flexShrink: 0 }}>🔒</span>
                           <div>
-                            <strong style={{ color: '#FFF', display: 'block' }}>Akses Tunggal Master MC</strong>
+                            <strong style={{ color: 'var(--adm-text-primary)', display: 'block' }}>Akses Tunggal Master MC</strong>
                             Kredensial ini melindungi seluruh data kontrak panggung, riwayat transfer DP, dan database klien VIP Anda.
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                          <span style={{ color: '#10B981', fontSize: '1.1rem', flexShrink: 0 }}>🔄</span>
+                          <span style={{ color: 'var(--adm-success)', fontSize: '1.1rem', flexShrink: 0 }}>🔄</span>
                           <div>
-                            <strong style={{ color: '#FFF', display: 'block' }}>Enkripsi Standar Industri</strong>
+                            <strong style={{ color: 'var(--adm-text-primary)', display: 'block' }}>Enkripsi Standar Industri</strong>
                             Kata sandi dienkripsi menggunakan algoritma Bcrypt hash satu arah dan tidak dapat dibaca oleh pihak lain.
                           </div>
                         </div>
-                        <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--adm-border)' }}>
+                        <div style={{ marginTop: '0.75rem', padding: '0.75rem', borderRadius: '8px', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)' }}>
                           <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-muted)' }}>Status Keamanan:</div>
-                          <div style={{ fontWeight: 700, color: '#34D399', marginTop: '0.15rem' }}>● Enkripsi Bcrypt Aktif (Zero-Knowledge)</div>
+                          <div style={{ fontWeight: 700, color: 'var(--adm-success)', marginTop: '0.15rem' }}>● Enkripsi Bcrypt Aktif (Zero-Knowledge)</div>
                         </div>
                       </div>
                     </div>
@@ -9898,17 +9868,17 @@ export default function Dashboard({
                         {/* Mobile Card View */}
                         <div className="md:hidden space-y-2.5">
                           {auditLogs.map((l) => (
-                            <div key={`mob-aud-${l.id}`} style={{ padding: '0.8rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(255,255,255,0.025)' }}>
+                            <div key={`mob-aud-${l.id}`} style={{ padding: '0.8rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-subtle)' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
                                 <span className="badge" style={{
-                                  background: l.action === 'DELETE' ? 'rgba(239,68,68,0.15)' : l.action === 'LOGIN' ? 'rgba(16,185,129,0.15)' : 'rgba(212,175,55,0.15)',
-                                  color: l.action === 'DELETE' ? '#F87171' : l.action === 'LOGIN' ? '#34D399' : 'var(--adm-gold)',
+                                  background: l.action === 'DELETE' ? 'var(--adm-danger-bg)' : l.action === 'LOGIN' ? 'var(--adm-success-bg)' : 'var(--adm-warning-bg)',
+                                  color: l.action === 'DELETE' ? 'var(--adm-danger)' : l.action === 'LOGIN' ? 'var(--adm-success)' : 'var(--adm-gold)',
                                 }}>
                                   {l.action} • {l.module}
                                 </span>
                                 <span style={{ fontSize: '0.7rem', color: 'var(--adm-text-muted)' }}>{l.created_at}</span>
                               </div>
-                              <div style={{ fontSize: '0.82rem', color: '#F8FAFC', marginBottom: '0.25rem' }}>{l.description}</div>
+                              <div style={{ fontSize: '0.82rem', color: 'var(--adm-text-primary)', marginBottom: '0.25rem' }}>{l.description}</div>
                               <div style={{ fontSize: '0.7rem', color: 'var(--adm-text-muted)' }}>{l.user_name} • IP: {l.ip_address || '-'}</div>
                             </div>
                           ))}
@@ -9934,8 +9904,8 @@ export default function Dashboard({
                                   <td style={{ fontWeight: 700 }}>{l.user_name}</td>
                                   <td>
                                     <span className="badge" style={{
-                                      background: l.action === 'DELETE' ? 'rgba(239,68,68,0.15)' : l.action === 'LOGIN' ? 'rgba(16,185,129,0.15)' : 'rgba(212,175,55,0.15)',
-                                      color: l.action === 'DELETE' ? '#F87171' : l.action === 'LOGIN' ? '#34D399' : 'var(--adm-gold)',
+                                      background: l.action === 'DELETE' ? 'var(--adm-danger-bg)' : l.action === 'LOGIN' ? 'var(--adm-success-bg)' : 'var(--adm-warning-bg)',
+                                      color: l.action === 'DELETE' ? 'var(--adm-danger)' : l.action === 'LOGIN' ? 'var(--adm-success)' : 'var(--adm-gold)',
                                     }}>
                                       {l.action}
                                     </span>
@@ -9962,13 +9932,13 @@ export default function Dashboard({
           {activeSection === 'guide' && (
             <div id="sec-guide" className="admin-section active">
               {/* Hero Banner */}
-              <div className="guide-hero-banner" style={{ background: 'linear-gradient(135deg, rgba(30,41,59,0.9) 0%, rgba(15,23,42,0.95) 100%)', border: '1px solid rgba(212,175,55,0.2)', padding: '2rem', borderRadius: '16px', marginBottom: '1.5rem', boxShadow: '0 10px 30px rgba(0,0,0,0.4)' }}>
+              <div className="guide-hero-banner adm-hero-banner" style={{ padding: '2rem', borderRadius: '16px', marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.25rem' }}>
                   <div style={{ maxWidth: '760px' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--adm-gold)', fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', background: 'rgba(212,175,55,0.15)', padding: '0.3rem 0.8rem', borderRadius: '999px', border: '1px solid rgba(212,175,55,0.3)', marginBottom: '0.75rem' }}>
                       <span>📚</span> PUSAT DOKUMENTASI & KNOWLEDGE BASE MC-CONNECT
                     </div>
-                    <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: '#F8FAFC', lineHeight: 1.2 }}>
+                    <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: 'var(--adm-text-primary)', lineHeight: 1.2 }}>
                       Panduan Aplikasi, Fitur & Blueprint SaaS
                     </h1>
                     <p style={{ color: 'var(--adm-text-secondary)', fontSize: '0.92rem', margin: 0, lineHeight: 1.6 }}>
@@ -9989,18 +9959,18 @@ export default function Dashboard({
                 </div>
 
                 {/* Quick Badges Metric Strip */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: '#E2E8F0', background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <span style={{ color: '#22C55E' }}>●</span> <strong>4 Portal:</strong> Publik, Admin, Stage, Vendor
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--adm-border)' }}>
+                  <div className="adm-guide-chip" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
+                    <span style={{ color: 'var(--adm-success)' }}>●</span> <strong>4 Portal:</strong> Publik, Admin, Stage, Vendor
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: '#E2E8F0', background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div className="adm-guide-chip" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
                     <span style={{ color: 'var(--adm-gold)' }}>★</span> <strong>AI Co-Pilot:</strong> 4 Tone Scripting & Audio Cue
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: '#E2E8F0', background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <span style={{ color: '#38BDF8' }}>⚡</span> <strong>Live Sync:</strong> Zero Latency Cue Matrix
+                  <div className="adm-guide-chip" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
+                    <span style={{ color: 'var(--adm-info)' }}>⚡</span> <strong>Live Sync:</strong> Zero Latency Cue Matrix
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: '#E2E8F0', background: 'rgba(255,255,255,0.05)', padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <span style={{ color: '#A855F7' }}>🚀</span> <strong>SaaS Architecture:</strong> Decoupled React 19 + Laravel 12
+                  <div className="adm-guide-chip" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
+                    <span style={{ color: 'var(--adm-purple)' }}>🚀</span> <strong>SaaS Architecture:</strong> Decoupled React 19 + Laravel 12
                   </div>
                 </div>
               </div>
@@ -10045,9 +10015,9 @@ export default function Dashboard({
                     </p>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
-                      <div className="ecc-card" style={{ borderLeft: '4px solid #38BDF8' }}>
-                        <span className="badge" style={{ background: 'rgba(56,189,248,0.15)', color: '#38BDF8', marginBottom: '0.5rem' }}>Fase 1: Hulu</span>
-                        <h4 style={{ fontWeight: 800, color: '#FFF', margin: '0.25rem 0 0.5rem' }}>Pemasaran & Request Booking</h4>
+                      <div className="ecc-card" style={{ borderLeft: '4px solid var(--adm-info)' }}>
+                        <span className="badge" style={{ background: 'var(--adm-info-bg)', color: 'var(--adm-info)', marginBottom: '0.5rem' }}>Fase 1: Hulu</span>
+                        <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', margin: '0.25rem 0 0.5rem' }}>Pemasaran & Request Booking</h4>
                         <ul style={{ paddingLeft: '1.2rem', fontSize: '0.82rem', lineHeight: 1.7, color: 'var(--adm-text-secondary)' }}>
                           <li>Klien membuka portal publik <code>/</code>.</li>
                           <li>Cek ketersediaan di Kalender Hijau.</li>
@@ -10057,8 +10027,8 @@ export default function Dashboard({
                       </div>
 
                       <div className="ecc-card" style={{ borderLeft: '4px solid var(--adm-gold)' }}>
-                        <span className="badge" style={{ background: 'rgba(212,175,55,0.15)', color: 'var(--adm-gold)', marginBottom: '0.5rem' }}>Fase 2: Konfirmasi</span>
-                        <h4 style={{ fontWeight: 800, color: '#FFF', margin: '0.25rem 0 0.5rem' }}>Manajemen Lead & Finansial</h4>
+                        <span className="badge" style={{ background: 'var(--adm-warning-bg)', color: 'var(--adm-gold)', marginBottom: '0.5rem' }}>Fase 2: Konfirmasi</span>
+                        <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', margin: '0.25rem 0 0.5rem' }}>Manajemen Lead & Finansial</h4>
                         <ul style={{ paddingLeft: '1.2rem', fontSize: '0.82rem', lineHeight: 1.7, color: 'var(--adm-text-secondary)' }}>
                           <li>Notifikasi booking masuk di Dashboard & Kalender.</li>
                           <li>Kirim sapaan WhatsApp 1-klik ke nomor klien.</li>
@@ -10067,9 +10037,9 @@ export default function Dashboard({
                         </ul>
                       </div>
 
-                      <div className="ecc-card" style={{ borderLeft: '4px solid #A855F7' }}>
-                        <span className="badge" style={{ background: 'rgba(168,85,247,0.15)', color: '#C084FC', marginBottom: '0.5rem' }}>Fase 3: Pra-Acara</span>
-                        <h4 style={{ fontWeight: 800, color: '#FFF', margin: '0.25rem 0 0.5rem' }}>Persiapan & AI MC Scripting</h4>
+                      <div className="ecc-card" style={{ borderLeft: '4px solid var(--adm-purple)' }}>
+                        <span className="badge" style={{ background: 'var(--adm-indigo-bg)', color: 'var(--adm-purple)', marginBottom: '0.5rem' }}>Fase 3: Pra-Acara</span>
+                        <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', margin: '0.25rem 0 0.5rem' }}>Persiapan & AI MC Scripting</h4>
                         <ul style={{ paddingLeft: '1.2rem', fontSize: '0.82rem', lineHeight: 1.7, color: 'var(--adm-text-secondary)' }}>
                           <li>Pilih busana panggung di Wardrobe Tracker.</li>
                           <li>Generate naskah AI Co-Pilot dengan 4 pilihan tone.</li>
@@ -10078,9 +10048,9 @@ export default function Dashboard({
                         </ul>
                       </div>
 
-                      <div className="ecc-card" style={{ borderLeft: '4px solid #10B981' }}>
-                        <span className="badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#34D399', marginBottom: '0.5rem' }}>Fase 4: Hari H</span>
-                        <h4 style={{ fontWeight: 800, color: '#FFF', margin: '0.25rem 0 0.5rem' }}>Pelaksanaan di Panggung</h4>
+                      <div className="ecc-card" style={{ borderLeft: '4px solid var(--adm-success)' }}>
+                        <span className="badge" style={{ background: 'var(--adm-success-bg)', color: 'var(--adm-success)', marginBottom: '0.5rem' }}>Fase 4: Hari H</span>
+                        <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', margin: '0.25rem 0 0.5rem' }}>Pelaksanaan di Panggung</h4>
                         <ul style={{ paddingLeft: '1.2rem', fontSize: '0.82rem', lineHeight: 1.7, color: 'var(--adm-text-secondary)' }}>
                           <li>MC membuka Stage Mode di iPad/Tablet.</li>
                           <li>Operator menyalakan layar Vendor Cue Screen.</li>
@@ -10164,22 +10134,22 @@ export default function Dashboard({
                     </p>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-                      <div style={{ padding: '1rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--adm-border)' }}>
+                      <div style={{ padding: '1rem', borderRadius: '8px', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)' }}>
                         <div style={{ fontWeight: 800, color: 'var(--adm-gold)', marginBottom: '0.4rem' }}>Frontend Client (SPA)</div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
                           React 19, TypeScript, Tailwind CSS, Lucide Icons, Vite 6. Rendering instan tanpa reload halaman, reactive state management.
                         </div>
                       </div>
 
-                      <div style={{ padding: '1rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--adm-border)' }}>
-                        <div style={{ fontWeight: 800, color: '#38BDF8', marginBottom: '0.4rem' }}>Backend Engine (REST API)</div>
+                      <div style={{ padding: '1rem', borderRadius: '8px', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--adm-info)', marginBottom: '0.4rem' }}>Backend Engine (REST API)</div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
                           Laravel 12 API, Unified Auth Guard via Session & Sanctum, Zero-Trust Financial calculation, Anti-Collision locking engine.
                         </div>
                       </div>
 
-                      <div style={{ padding: '1rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--adm-border)' }}>
-                        <div style={{ fontWeight: 800, color: '#34D399', marginBottom: '0.4rem' }}>Penyimpanan Riil (MySQL)</div>
+                      <div style={{ padding: '1rem', borderRadius: '8px', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--adm-success)', marginBottom: '0.4rem' }}>Penyimpanan Riil (MySQL)</div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)' }}>
                           100% data tersinkronisasi riil di database MySQL: events, customers, cashflow_transactions, cms_contents, wardrobe_items, soundboards.
                         </div>
@@ -10194,7 +10164,7 @@ export default function Dashboard({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="ecc-card text-center" style={{ padding: '1.5rem' }}>
                     <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🎙️</div>
-                    <h4 style={{ fontWeight: 800, color: '#FFF', marginBottom: '0.5rem' }}>Layar Panggung MC</h4>
+                    <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', marginBottom: '0.5rem' }}>Layar Panggung MC</h4>
                     <p style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', marginBottom: '1.25rem' }}>
                       Mode tablet Dark OLED dengan teleprompter auto-scroll dan soundboard instan.
                     </p>
@@ -10205,7 +10175,7 @@ export default function Dashboard({
 
                   <div className="ecc-card text-center" style={{ padding: '1.5rem' }}>
                     <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🎧</div>
-                    <h4 style={{ fontWeight: 800, color: '#FFF', marginBottom: '0.5rem' }}>Layar Vendor / Operator</h4>
+                    <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', marginBottom: '0.5rem' }}>Layar Vendor / Operator</h4>
                     <p style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', marginBottom: '1.25rem' }}>
                       Layar monitor khusus soundman/DJ yang tersambung live broadcast cue segmen.
                     </p>
@@ -10216,7 +10186,7 @@ export default function Dashboard({
 
                   <div className="ecc-card text-center" style={{ padding: '1.5rem' }}>
                     <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🌐</div>
-                    <h4 style={{ fontWeight: 800, color: '#FFF', marginBottom: '0.5rem' }}>Portal Beranda Publik</h4>
+                    <h4 style={{ fontWeight: 800, color: 'var(--adm-text-primary)', marginBottom: '0.5rem' }}>Portal Beranda Publik</h4>
                     <p style={{ fontSize: '0.8rem', color: 'var(--adm-text-secondary)', marginBottom: '1.25rem' }}>
                       Halaman penawaran paket jasa MC, showreel video, kalender ketersediaan, dan form booking klien.
                     </p>
@@ -10238,15 +10208,15 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.75rem' }}>
           <div className="ecc-card" style={{ maxWidth: '540px', width: '100%', maxHeight: '90vh', overflowY: 'auto', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF', minWidth: 0, wordBreak: 'break-word' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-text-primary)', minWidth: 0, wordBreak: 'break-word' }}>
                 👤 Profil Klien: {selectedCustomer.name}
               </div>
-              <button onClick={() => setSelectedCustomer(null)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer', flexShrink: 0 }}>
+              <button onClick={() => setSelectedCustomer(null)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer', flexShrink: 0 }}>
                 ✕
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '0.65rem', fontSize: '0.84rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--adm-border)', borderRadius: '10px', padding: '0.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '0.65rem', fontSize: '0.84rem', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', borderRadius: '10px', padding: '0.85rem' }}>
               <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Nomor WhatsApp</span><strong>{selectedCustomer.phone || '-'}</strong></div>
               <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Email</span><strong style={{ wordBreak: 'break-all' }}>{selectedCustomer.email || '-'}</strong></div>
               <div><span style={{ color: 'var(--adm-text-muted)', display: 'block', fontSize: '0.72rem' }}>Kategori Klien & Acara</span><strong>{selectedCustomer.clientCategory || 'REGULAR'} ({selectedCustomer.category || '-'})</strong></div>
@@ -10290,7 +10260,7 @@ export default function Dashboard({
               </button>
               <button
                 className="btn btn-secondary btn-sm"
-                style={{ width: '100%', justifyContent: 'center', color: '#F87171', borderColor: 'rgba(248,113,113,0.4)' }}
+                style={{ width: '100%', justifyContent: 'center', color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.4)' }}
                 onClick={() => handleDeleteCustomer(selectedCustomer)}
               >
                 🗑️ Hapus Klien
@@ -10307,10 +10277,10 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1080, background: 'rgba(0,0,0,0.84)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '1.25rem 0.75rem', overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
           <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', margin: 'auto 0', border: '1px solid var(--adm-gold)', boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-text-primary)' }}>
                 {editingCustomer ? `✏️ Edit Data Klien: ${editingCustomer.name}` : '+ Tambah Pelanggan Baru ke Direktori CRM'}
               </div>
-              <button onClick={() => { setShowAddCustomerModal(false); setEditingCustomer(null); }} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => { setShowAddCustomerModal(false); setEditingCustomer(null); }} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -10410,22 +10380,22 @@ export default function Dashboard({
             >
               <div>
                 <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nama Klien:</label>
-                <input required name="custName" type="text" defaultValue={editingCustomer?.name || ''} placeholder="e.g. Bpk. Hendra Gunawan" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                <input required name="custName" type="text" defaultValue={editingCustomer?.name || ''} placeholder="e.g. Bpk. Hendra Gunawan" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nomor WhatsApp:</label>
-                  <input required name="custWa" type="text" defaultValue={editingCustomer?.phone || ''} placeholder="e.g. 081298765432" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                  <input required name="custWa" type="text" defaultValue={editingCustomer?.phone || ''} placeholder="e.g. 081298765432" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
                 </div>
                 <div>
                   <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Email:</label>
-                  <input name="custEmail" type="email" defaultValue={editingCustomer?.email || ''} placeholder="e.g. klien@mail.com" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                  <input name="custEmail" type="email" defaultValue={editingCustomer?.email || ''} placeholder="e.g. klien@mail.com" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Kategori Acara:</label>
-                  <select name="custCategory" defaultValue={editingCustomer?.category || (eventCategories[0]?.name || 'Corporate')} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}>
+                  <select name="custCategory" defaultValue={editingCustomer?.category || (eventCategories[0]?.name || 'Corporate')} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}>
                     {(eventCategories.length > 0 ? eventCategories : [{ name: 'Wedding' }, { name: 'Corporate' }, { name: 'Sweet 17' }, { name: 'Gala Dinner' }]).map((ec: any, idx) => (
                       <option key={idx} value={ec.name || ec.nama}>{ec.name || ec.nama}</option>
                     ))}
@@ -10433,7 +10403,7 @@ export default function Dashboard({
                 </div>
                 <div>
                   <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Kategori Klien:</label>
-                  <select name="custClientCategory" defaultValue={editingCustomer?.clientCategory || (clientCategories[0]?.name || 'REGULAR')} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}>
+                  <select name="custClientCategory" defaultValue={editingCustomer?.clientCategory || (clientCategories[0]?.name || 'REGULAR')} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}>
                     {(clientCategories.length > 0 ? clientCategories : [{ name: 'REGULAR' }, { name: 'VIP' }, { name: 'CORPORATE' }]).map((cc: any, idx) => (
                       <option key={idx} value={cc.name || cc.nama}>{cc.name || cc.nama}</option>
                     ))}
@@ -10442,21 +10412,21 @@ export default function Dashboard({
               </div>
               <div>
                 <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Nama Acara / Project:</label>
-                <input required name="custEvent" type="text" defaultValue={editingCustomer?.eventName || ''} placeholder="e.g. Annual Company Gala Dinner" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                <input required name="custEvent" type="text" defaultValue={editingCustomer?.eventName || ''} placeholder="e.g. Annual Company Gala Dinner" style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Tanggal Acara:</label>
-                  <input required name="custDate" type="date" defaultValue={/^\d{4}-\d{2}-\d{2}$/.test(String(editingCustomer?.eventDate || '')) ? editingCustomer?.eventDate : new Date().toISOString().substring(0, 10)} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                  <input required name="custDate" type="date" defaultValue={/^\d{4}-\d{2}-\d{2}$/.test(String(editingCustomer?.eventDate || '')) ? editingCustomer?.eventDate : new Date().toISOString().substring(0, 10)} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
                 </div>
                 <div>
                   <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Estimasi Nilai Kontrak (Rp):</label>
-                  <input required name="custPrice" type="number" defaultValue={editingCustomer?.contractValue || 18000000} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                  <input required name="custPrice" type="number" defaultValue={editingCustomer?.contractValue || 18000000} style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
                 </div>
               </div>
               <div>
                 <label style={{ display: 'block', color: 'var(--adm-text-muted)', marginBottom: '0.2rem' }}>Catatan Khusus:</label>
-                <input name="custNotes" type="text" defaultValue={editingCustomer?.notes || ''} placeholder="Catatan preferensi klien..." style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }} />
+                <input name="custNotes" type="text" defaultValue={editingCustomer?.notes || ''} placeholder="Catatan preferensi klien..." style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }} />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem' }}>
@@ -10477,10 +10447,10 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid var(--adm-gold)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>
                 {editingWardrobeId !== null ? '✏️ Edit Koleksi Busana Wardrobe' : '👔 Tambah Koleksi Jas / Busana ke Database'}
               </div>
-              <button onClick={() => { setShowAddWardrobeModal(false); setEditingWardrobeId(null); }} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => { setShowAddWardrobeModal(false); setEditingWardrobeId(null); }} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -10494,7 +10464,7 @@ export default function Dashboard({
                   placeholder="e.g. Midnight Navy Peak Lapel Suit"
                   value={newWardrobeName}
                   onChange={(e) => setNewWardrobeName(e.target.value)}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -10504,7 +10474,7 @@ export default function Dashboard({
                   <select
                     value={newWardrobeCategory}
                     onChange={(e) => setNewWardrobeCategory(e.target.value)}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                   >
                     <option value="Formal">Formal / Tuxedo</option>
                     <option value="Tradisional">Adat / Tradisional</option>
@@ -10526,7 +10496,7 @@ export default function Dashboard({
                       type="text"
                       value={newWardrobeColor}
                       onChange={(e) => setNewWardrobeColor(e.target.value)}
-                      style={{ flex: 1, background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                      style={{ flex: 1, background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                     />
                   </div>
                 </div>
@@ -10537,7 +10507,7 @@ export default function Dashboard({
                 <select
                   value={newWardrobeStatus}
                   onChange={(e) => setNewWardrobeStatus(e.target.value)}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 >
                   <option value="Siap Pakai">Siap Pakai</option>
                   <option value="Laundry">Laundry / Dry Cleaning</option>
@@ -10552,7 +10522,7 @@ export default function Dashboard({
                   placeholder="Keterangan bahan jas, dasi pasangan, atau catatan dry-cleaning..."
                   value={newWardrobeDesc}
                   onChange={(e) => setNewWardrobeDesc(e.target.value)}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -10574,10 +10544,10 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid var(--adm-gold)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>
                 {editingCfId ? '✏️ Edit Transaksi Arus Kas' : '💰 Catat Transaksi Arus Kas Baru'}
               </div>
-              <button onClick={() => { setShowAddCashModal(false); setEditingCfId(null); }} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => { setShowAddCashModal(false); setEditingCfId(null); }} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -10597,7 +10567,7 @@ export default function Dashboard({
                         setNewCfCategory('Operasional Umum MC');
                       }
                     }}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                   >
                     <option value="in">Kas Masuk (Pendapatan)</option>
                     <option value="out">Kas Keluar (Pengeluaran)</option>
@@ -10611,7 +10581,7 @@ export default function Dashboard({
                     placeholder="Contoh: 1500000"
                     value={newCfAmount}
                     onChange={(e) => setNewCfAmount(e.target.value)}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                   />
                 </div>
               </div>
@@ -10622,7 +10592,7 @@ export default function Dashboard({
                   <select
                     value={newCfCategory}
                     onChange={(e) => setNewCfCategory(e.target.value)}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                   >
                     {newCfType === 'in' ? (
                       cashflowIncomeCategories.length > 0 ? (
@@ -10663,7 +10633,7 @@ export default function Dashboard({
                     type="date"
                     value={newCfDate}
                     onChange={(e) => setNewCfDate(e.target.value)}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                   />
                 </div>
               </div>
@@ -10675,7 +10645,7 @@ export default function Dashboard({
                   placeholder="Misal: Pelunasan klien, bayar transport, dry clean jas..."
                   value={newCfDesc}
                   onChange={(e) => setNewCfDesc(e.target.value)}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -10687,7 +10657,7 @@ export default function Dashboard({
                   type="file"
                   accept="image/*,application/pdf"
                   onChange={(e) => setNewCfProofFile(e.target.files?.[0] || null)}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: '#FFF', fontSize: '0.8rem' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.4rem', color: 'var(--adm-text-primary)', fontSize: '0.8rem' }}
                 />
                 {newCfProofFile && (
                   <div style={{ fontSize: '0.75rem', color: 'var(--adm-gold)', marginTop: '0.25rem' }}>
@@ -10717,11 +10687,11 @@ export default function Dashboard({
               <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
                 {selectedCashflow.type === 'in' ? '💵 Detail Kas Masuk' : '💸 Detail Kas Keluar'}
               </div>
-              <button type="button" onClick={() => setSelectedCashflow(null)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <button type="button" onClick={() => setSelectedCashflow(null)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem', fontSize: '0.85rem', padding: '0.85rem', borderRadius: '10px', background: 'rgba(255,255,255,0.025)', border: '1px solid var(--adm-border)', marginBottom: '1rem' }}>
-              <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Nominal</span><strong style={{ fontSize: '1.05rem', color: selectedCashflow.type === 'in' ? '#34D399' : '#F87171' }}>{selectedCashflow.type === 'in' ? '+' : '-'}{formatRupiah(selectedCashflow.amount)}</strong></div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem', fontSize: '0.85rem', padding: '0.85rem', borderRadius: '10px', background: 'var(--adm-bg-subtle)', border: '1px solid var(--adm-border)', marginBottom: '1rem' }}>
+              <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Nominal</span><strong style={{ fontSize: '1.05rem', color: selectedCashflow.type === 'in' ? 'var(--adm-success)' : 'var(--adm-danger)' }}>{selectedCashflow.type === 'in' ? '+' : '-'}{formatRupiah(selectedCashflow.amount)}</strong></div>
               <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Tanggal</span><strong>{selectedCashflow.date || '-'}</strong></div>
               <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Kategori</span><strong>{selectedCashflow.category || '-'}</strong></div>
               <div><span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--adm-text-muted)' }}>Sumber</span><strong>{selectedCashflow.sourceType === 'ecc_income' || selectedCashflow.sourceType === 'ecc_expense' ? 'Otomatis ECC' : 'Input Manual'}</strong></div>
@@ -10729,7 +10699,7 @@ export default function Dashboard({
             </div>
 
             {selectedCashflow.proof ? (
-              <div style={{ marginBottom: '1rem', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'rgba(0,0,0,0.25)' }}>
+              <div style={{ marginBottom: '1rem', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--adm-border)', background: 'var(--adm-bg-inset)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--adm-gold)' }}>📎 Pratinjau Dokumen / Bukti</span>
                   <a href={selectedCashflow.proof} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm" style={{ fontSize: '0.72rem' }}>
@@ -10763,7 +10733,7 @@ export default function Dashboard({
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                style={{ color: '#F87171', borderColor: 'rgba(248,113,113,0.4)' }}
+                style={{ color: 'var(--adm-danger)', borderColor: 'rgba(239,68,68,0.4)' }}
                 onClick={() => {
                   const idToDel = selectedCashflow.id;
                   setSelectedCashflow(null);
@@ -10784,10 +10754,10 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '600px', width: '100%', border: '1px solid var(--adm-gold)', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>
                 {editingRundownIndex !== null ? '✏️ Edit Segmen Rundown' : '➕ Tambah Segmen Rundown Baru'}
               </div>
-              <button onClick={() => setIsAddRundownModalOpen(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setIsAddRundownModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -11009,12 +10979,12 @@ export default function Dashboard({
           ========================================================= */}
       {isAddExpenseModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="ecc-card" style={{ maxWidth: '480px', width: '100%', border: '1px solid #EF4444' }}>
+          <div className="ecc-card" style={{ maxWidth: '480px', width: '100%', border: '1px solid var(--adm-danger)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#F87171' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-danger)' }}>
                 💸 Catat Beban Pengeluaran Acara
               </div>
-              <button onClick={() => setIsAddExpenseModalOpen(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setIsAddExpenseModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -11025,7 +10995,7 @@ export default function Dashboard({
                 <select
                   value={newExpenseData.category}
                   onChange={(e) => setNewExpenseData({ ...newExpenseData, category: e.target.value })}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 >
                   <option value="Biaya operator musik">Biaya Operator Musik / Soundman</option>
                   <option value="Konsumsi crew">Konsumsi / Meals Crew</option>
@@ -11044,7 +11014,7 @@ export default function Dashboard({
                   placeholder="Contoh: Beli tiket tol, honor kru panggung, makan siang..."
                   value={newExpenseData.desc}
                   onChange={(e) => setNewExpenseData({ ...newExpenseData, desc: e.target.value })}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -11056,13 +11026,13 @@ export default function Dashboard({
                   placeholder="Contoh: 300000"
                   value={newExpenseData.amount}
                   onChange={(e) => setNewExpenseData({ ...newExpenseData, amount: e.target.value })}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setIsAddExpenseModalOpen(false)}>Batal</button>
-                <button type="submit" className="btn btn-primary" style={{ fontWeight: 800, background: '#EF4444', borderColor: '#EF4444' }}>
+                <button type="submit" className="btn btn-primary" style={{ fontWeight: 800, background: '#B91C1C', borderColor: '#B91C1C', color: '#FFFFFF' }}>
                   Simpan Pengeluaran
                 </button>
               </div>
@@ -11081,7 +11051,7 @@ export default function Dashboard({
               <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
                 ✨ {autoFillConfirm.title}
               </div>
-              <button onClick={() => setAutoFillConfirm(null)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => setAutoFillConfirm(null)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
             </div>
             <p style={{ fontSize: '0.85rem', color: 'var(--adm-text-secondary)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
               Data pada bagian ini sudah memiliki isi. Pilih bagaimana template referensi diterapkan ke dalam form (draft akan menunggu Anda klik <strong>Simpan</strong>):
@@ -11115,10 +11085,10 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(2, 6, 23, 0.85)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '420px', width: '100%', border: `1px solid ${themedConfirm.danger ? 'rgba(239,68,68,0.6)' : 'var(--adm-gold)'}`, boxShadow: '0 24px 50px rgba(0,0,0,0.65)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.6rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1rem', color: themedConfirm.danger ? '#F87171' : 'var(--adm-gold)' }}>
+              <div style={{ fontWeight: 800, fontSize: '1rem', color: themedConfirm.danger ? 'var(--adm-danger)' : 'var(--adm-gold)' }}>
                 {themedConfirm.title}
               </div>
-              <button type="button" onClick={() => setThemedConfirm(null)} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
+              <button type="button" onClick={() => setThemedConfirm(null)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.1rem', cursor: 'pointer' }}>✕</button>
             </div>
             <p style={{ fontSize: '0.88rem', color: 'var(--adm-text-secondary)', marginBottom: '1.25rem', lineHeight: 1.55 }}>
               {themedConfirm.message}
@@ -11131,8 +11101,8 @@ export default function Dashboard({
                 type="button"
                 className="btn btn-sm"
                 style={{
-                  background: themedConfirm.danger ? '#EF4444' : 'var(--adm-gold)',
-                  color: themedConfirm.danger ? '#FFF' : '#0F172A',
+                  background: themedConfirm.danger ? '#B91C1C' : 'linear-gradient(135deg, #F59E0B, #D4AF37)',
+                  color: themedConfirm.danger ? '#FFFFFF' : '#0B0F17',
                   fontWeight: 700,
                 }}
                 onClick={async () => {
@@ -11204,9 +11174,9 @@ export default function Dashboard({
               <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
                 📖 {pageGuideModal.title}
               </div>
-              <button type="button" onClick={() => setPageGuideModal(null)} style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.15rem', cursor: 'pointer' }}>✕</button>
+              <button type="button" onClick={() => setPageGuideModal(null)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.15rem', cursor: 'pointer' }}>✕</button>
             </div>
-            <p style={{ fontSize: '0.88rem', color: '#E2E8F0', marginBottom: '1rem', lineHeight: 1.55 }}>
+            <p style={{ fontSize: '0.88rem', color: 'var(--adm-text-primary)', marginBottom: '1rem', lineHeight: 1.55 }}>
               {pageGuideModal.summary}
             </p>
             <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--adm-gold)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
@@ -11218,7 +11188,7 @@ export default function Dashboard({
               ))}
             </ol>
             {pageGuideModal.tips.length > 0 && (
-              <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.28)', fontSize: '0.8rem', color: '#FDE68A', marginBottom: '1rem' }}>
+              <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'var(--adm-warning-bg)', border: '1px solid rgba(212,175,55,0.3)', fontSize: '0.8rem', color: 'var(--adm-text-primary)', marginBottom: '1rem' }}>
                 <strong>💡 Tips:</strong> {pageGuideModal.tips[0]}
               </div>
             )}
@@ -11235,8 +11205,8 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '500px', width: '100%', border: '1px solid var(--adm-gold)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#FFF' }}>✏️ Edit Jadwal & Venue Acara</div>
-              <button onClick={() => setShowEditEventModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-text-primary)' }}>✏️ Edit Jadwal & Venue Acara</div>
+              <button onClick={() => setShowEditEventModal(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
             <form
               onSubmit={async (e) => {
@@ -11324,7 +11294,7 @@ export default function Dashboard({
               <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--adm-gold)' }}>
                 👗 Pilih Gaun / Busana dari Koleksi Wardrobe
               </div>
-              <button type="button" onClick={() => setShowWardrobePickerModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <button type="button" onClick={() => setShowWardrobePickerModal(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
             <input
               type="text"
@@ -11362,18 +11332,18 @@ export default function Dashboard({
                           padding: '0.75rem',
                           borderRadius: '10px',
                           border: `1px solid ${isAssigned ? 'var(--adm-gold)' : 'var(--adm-border)'}`,
-                          background: isAssigned ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.02)',
+                          background: isAssigned ? 'var(--adm-warning-bg)' : 'var(--adm-bg-subtle)',
                         }}
                       >
                         {w.image ? (
                           <img src={w.image} alt={w.name} style={{ width: '44px', height: '44px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0 }} />
                         ) : (
-                          <div style={{ width: '44px', height: '44px', borderRadius: '8px', background: w.colorHex || '#1E293B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>
+                          <div style={{ width: '44px', height: '44px', borderRadius: '8px', background: w.colorHex || '#1E293B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0, border: '1px solid var(--adm-border)' }}>
                             👔
                           </div>
                         )}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 700, color: '#FFF', fontSize: '0.9rem' }}>{w.name}</div>
+                          <div style={{ fontWeight: 700, color: 'var(--adm-text-primary)', fontSize: '0.9rem' }}>{w.name}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--adm-text-secondary)' }}>
                             {w.colorName || 'Formal'} • {w.status || 'Siap Pakai'}
                           </div>
@@ -11412,7 +11382,7 @@ export default function Dashboard({
               <div style={{ fontWeight: 800, fontSize: '1.08rem', color: 'var(--adm-gold)' }}>
                 ✨ Tambah Jadwal Acara Baru
               </div>
-              <button type="button" onClick={() => setShowAddScheduleModal(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <button type="button" onClick={() => setShowAddScheduleModal(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
 
             <form
@@ -11519,6 +11489,7 @@ export default function Dashboard({
 
                 {showScheduleClientDropdown && (
                   <div
+                    className="adm-dropdown-menu"
                     style={{
                       position: 'absolute',
                       top: '100%',
@@ -11528,10 +11499,6 @@ export default function Dashboard({
                       maxHeight: '200px',
                       overflowY: 'auto',
                       marginTop: '0.25rem',
-                      background: '#0F172A',
-                      border: '1px solid var(--adm-gold)',
-                      borderRadius: '10px',
-                      boxShadow: '0 12px 28px rgba(0,0,0,0.6)',
                     }}
                   >
                     {customersList
@@ -11563,8 +11530,8 @@ export default function Dashboard({
                             padding: '0.6rem 0.85rem',
                             background: 'transparent',
                             border: 'none',
-                            borderBottom: '1px solid rgba(255,255,255,0.06)',
-                            color: '#F8FAFC',
+                            borderBottom: '1px solid var(--adm-border)',
+                            color: 'var(--adm-text-primary)',
                             cursor: 'pointer',
                             display: 'flex',
                             justifyContent: 'space-between',
@@ -11602,7 +11569,7 @@ export default function Dashboard({
                     className="form-input"
                     value={scheduleFormData.clientPhone}
                     placeholder="Terisi otomatis dari data client"
-                    style={{ opacity: 0.78, cursor: 'not-allowed', background: 'rgba(255,255,255,0.03)' }}
+                    style={{ opacity: 0.78, cursor: 'not-allowed', background: 'var(--adm-bg-inset)' }}
                   />
                 </div>
                 <div>
@@ -11615,7 +11582,7 @@ export default function Dashboard({
                     className="form-input"
                     value={scheduleFormData.clientEmail}
                     placeholder="Terisi otomatis dari data client"
-                    style={{ opacity: 0.78, cursor: 'not-allowed', background: 'rgba(255,255,255,0.03)' }}
+                    style={{ opacity: 0.78, cursor: 'not-allowed', background: 'var(--adm-bg-inset)' }}
                   />
                 </div>
               </div>
@@ -11673,7 +11640,7 @@ export default function Dashboard({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 0.85rem', borderRadius: '8px', background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.35)', color: '#FDE68A', fontWeight: 700, fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 0.85rem', borderRadius: '8px', background: 'var(--adm-warning-bg)', border: '1px solid rgba(212,175,55,0.35)', color: 'var(--adm-gold)', fontWeight: 700, fontSize: '0.82rem' }}>
                 <span>⏱️</span>
                 <span>Estimasi Durasi Acara: {computeDurationLabel(scheduleFormData.startTime, scheduleFormData.endTime)}</span>
               </div>
@@ -11774,10 +11741,10 @@ export default function Dashboard({
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div className="ecc-card" style={{ maxWidth: '500px', width: '100%', border: '1px solid var(--adm-gold)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)' }}>
                 📑 Edit Rincian Tagihan & Invoice
               </div>
-              <button onClick={() => setIsEditInvoiceModalOpen(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setIsEditInvoiceModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -11788,7 +11755,7 @@ export default function Dashboard({
                 <select
                   value={activeEvent?.payment_status || activeEvent?.paymentStatus || 'Unpaid'}
                   onChange={(e) => handleUpdatePaymentStatus(e.target.value)}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem', color: 'var(--adm-text-primary)' }}
                 >
                   <option value="Unpaid">Menunggu Pembayaran (Belum Bayar)</option>
                   <option value="DP Paid">DP / Cicilan (Sebagian Dibayar - Jadwal Terkunci)</option>
@@ -11821,18 +11788,18 @@ export default function Dashboard({
                 </div>
               </div>
 
-              <div style={{ padding: '1rem', background: 'rgba(212,175,55,0.05)', borderRadius: '8px', border: '1px solid rgba(212,175,55,0.2)' }}>
+              <div style={{ padding: '1rem', background: 'var(--adm-warning-bg)', borderRadius: '8px', border: '1px solid rgba(212,175,55,0.25)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                   <span style={{ color: 'var(--adm-text-secondary)' }}>Nilai Kontrak:</span>
-                  <strong style={{ color: '#FFF' }}>Rp {(Number(invoiceEditContract) || financialData?.nilai_kontrak || activeEvent?.rawPrice || 0).toLocaleString('id-ID')}</strong>
+                  <strong style={{ color: 'var(--adm-text-primary)' }}>Rp {(Number(invoiceEditContract) || financialData?.nilai_kontrak || activeEvent?.rawPrice || 0).toLocaleString('id-ID')}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                   <span style={{ color: 'var(--adm-text-secondary)' }}>DP Diterima:</span>
-                  <strong style={{ color: '#10B981' }}>Rp {(Number(invoiceEditDp) || financialData?.dp_diterima || 0).toLocaleString('id-ID')}</strong>
+                  <strong style={{ color: 'var(--adm-success)' }}>Rp {(Number(invoiceEditDp) || financialData?.dp_diterima || 0).toLocaleString('id-ID')}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed rgba(255,255,255,0.1)', paddingTop: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed var(--adm-border)', paddingTop: '0.5rem' }}>
                   <span style={{ color: 'var(--adm-text-secondary)' }}>Sisa Tagihan:</span>
-                  <strong style={{ color: '#F87171' }}>Rp {Math.max(0, (Number(invoiceEditContract) || financialData?.nilai_kontrak || activeEvent?.rawPrice || 0) - (Number(invoiceEditDp) || financialData?.dp_diterima || 0)).toLocaleString('id-ID')}</strong>
+                  <strong style={{ color: 'var(--adm-danger)' }}>Rp {Math.max(0, (Number(invoiceEditContract) || financialData?.nilai_kontrak || activeEvent?.rawPrice || 0) - (Number(invoiceEditDp) || financialData?.dp_diterima || 0)).toLocaleString('id-ID')}</strong>
                 </div>
               </div>
 
@@ -11896,20 +11863,20 @@ export default function Dashboard({
           ========================================================= */}
       {isWaModalOpen && selectedWaClient && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="ecc-card" style={{ maxWidth: '540px', width: '100%', border: '1px solid #10B981', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="ecc-card" style={{ maxWidth: '540px', width: '100%', border: '1px solid var(--adm-success)', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#FFF', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span style={{ fontSize: '1.3rem' }}>💬</span> Kirim WhatsApp via Template
               </div>
-              <button onClick={() => setIsWaModalOpen(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setIsWaModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
 
             <div className="space-y-3" style={{ fontSize: '0.85rem' }}>
-              <div style={{ padding: '0.75rem 1rem', background: 'rgba(16, 185, 129, 0.08)', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
+              <div style={{ padding: '0.75rem 1rem', background: 'var(--adm-success-bg)', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
                 <div style={{ color: 'var(--adm-text-secondary)', fontSize: '0.78rem' }}>Penerima:</div>
-                <div style={{ fontWeight: 800, color: '#FFF', fontSize: '0.95rem' }}>{selectedWaClient.name} ({selectedWaClient.phone})</div>
+                <div style={{ fontWeight: 800, color: 'var(--adm-text-primary)', fontSize: '0.95rem' }}>{selectedWaClient.name} ({selectedWaClient.phone})</div>
                 <div style={{ color: 'var(--adm-gold)', fontSize: '0.8rem', marginTop: '0.2rem' }}>Acara: {selectedWaClient.eventName || '-'}</div>
               </div>
 
@@ -11935,10 +11902,10 @@ export default function Dashboard({
                       style={{
                         textAlign: 'left',
                         padding: '0.6rem 0.85rem',
-                        background: 'rgba(255,255,255,0.03)',
+                        background: 'var(--adm-bg-subtle)',
                         border: '1px solid var(--adm-border)',
                         borderRadius: '6px',
-                        color: '#FFF',
+                        color: 'var(--adm-text-primary)',
                         cursor: 'pointer',
                         fontSize: '0.82rem',
                         transition: 'all 0.2s ease',
@@ -11989,7 +11956,7 @@ export default function Dashboard({
                     setIsWaModalOpen(false);
                     toast.success('Membuka WhatsApp...');
                   }}
-                  style={{ background: '#10B981', borderColor: '#10B981', color: '#FFF', fontWeight: 800 }}
+                  style={{ background: '#047857', borderColor: '#047857', color: '#FFFFFF', fontWeight: 800 }}
                 >
                   🚀 Buka WhatsApp
                 </button>
@@ -12009,7 +11976,7 @@ export default function Dashboard({
               <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-gold)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span>🎹</span> {editingSoundboardIndex !== null ? 'Edit Sound Effect' : 'Tambah Sound Effect Baru'}
               </div>
-              <button onClick={() => setIsAddSoundboardModalOpen(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setIsAddSoundboardModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -12025,7 +11992,7 @@ export default function Dashboard({
                   value={soundboardFormData.name}
                   onChange={(e) => setSoundboardFormData({ ...soundboardFormData, name: e.target.value })}
                   placeholder="Misal: Fanfare Kemenangan, Gong, Tepuk Tangan"
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -12038,7 +12005,7 @@ export default function Dashboard({
                     className="form-select"
                     value={soundboardFormData.icon}
                     onChange={(e) => setSoundboardFormData({ ...soundboardFormData, icon: e.target.value })}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                   >
                     <option value="🎺">🎺 Terompet Fanfare</option>
                     <option value="🥁">🥁 Drumroll Senar</option>
@@ -12061,7 +12028,7 @@ export default function Dashboard({
                     value={soundboardFormData.key}
                     onChange={(e) => setSoundboardFormData({ ...soundboardFormData, key: e.target.value })}
                     placeholder="1"
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                   />
                 </div>
               </div>
@@ -12074,7 +12041,7 @@ export default function Dashboard({
                   className="form-select"
                   value={soundboardFormData.cat}
                   onChange={(e) => setSoundboardFormData({ ...soundboardFormData, cat: e.target.value })}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                 >
                   <option value="Intro & Pemenang">Intro & Pemenang</option>
                   <option value="Momen Tegang">Momen Tegang</option>
@@ -12095,7 +12062,7 @@ export default function Dashboard({
                     className="form-select"
                     value={soundboardFormData.preset_type || 'fanfare'}
                     onChange={(e) => setSoundboardFormData({ ...soundboardFormData, preset_type: e.target.value })}
-                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem 0.65rem', color: '#FFF' }}
+                    style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.45rem 0.65rem', color: 'var(--adm-text-primary)' }}
                   >
                     <option value="fanfare">Preset: Fanfare Megah</option>
                     <option value="drumroll">Preset: Drumroll</option>
@@ -12136,7 +12103,7 @@ export default function Dashboard({
                 {soundboardFormData.audio_url && (
                   <div style={{ fontSize: '0.74rem', color: 'var(--adm-gold)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>🎵 Custom Audio: {soundboardFormData.audio_url}</span>
-                    <button type="button" onClick={() => setSoundboardFormData({ ...soundboardFormData, audio_url: '' })} style={{ background: 'none', border: 'none', color: '#F87171', cursor: 'pointer', fontSize: '0.74rem' }}>Hapus Audio</button>
+                    <button type="button" onClick={() => setSoundboardFormData({ ...soundboardFormData, audio_url: '' })} style={{ background: 'none', border: 'none', color: 'var(--adm-danger)', cursor: 'pointer', fontSize: '0.74rem' }}>Hapus Audio</button>
                   </div>
                 )}
               </div>
@@ -12163,7 +12130,7 @@ export default function Dashboard({
                   onChange={(e) => setSoundboardFormData({ ...soundboardFormData, enabled: e.target.checked })}
                   style={{ accentColor: 'var(--adm-gold)' }}
                 />
-                <label htmlFor="sbEnabledCheckbox" style={{ color: '#FFF', cursor: 'pointer' }}>
+                <label htmlFor="sbEnabledCheckbox" style={{ color: 'var(--adm-text-primary)', cursor: 'pointer' }}>
                   Bawa dan aktifkan efek ini di layar Stage Mode MC
                 </label>
               </div>
@@ -12191,12 +12158,12 @@ export default function Dashboard({
           ========================================================= */}
       {isAddMusicModalOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid #38BDF8', maxHeight: '90vh', overflowY: 'auto' }}>
+          <div className="ecc-card" style={{ maxWidth: '520px', width: '100%', border: '1px solid var(--adm-info)', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--adm-border)', paddingBottom: '0.75rem' }}>
-              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#38BDF8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--adm-info)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span>🎵</span> Tambah Musik ke Rundown Acara
               </div>
-              <button onClick={() => setIsAddMusicModalOpen(false)} style={{ background: 'none', border: 'none', color: '#FFF', fontSize: '1.2rem', cursor: 'pointer' }}>
+              <button onClick={() => setIsAddMusicModalOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--adm-text-muted)', fontSize: '1.2rem', cursor: 'pointer' }}>
                 ✕
               </button>
             </div>
@@ -12212,7 +12179,7 @@ export default function Dashboard({
                   value={newMusicTrack.title}
                   onChange={(e) => setNewMusicTrack({ ...newMusicTrack, title: e.target.value })}
                   placeholder="Misal: A Thousand Years - Instrumental Piano"
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -12226,7 +12193,7 @@ export default function Dashboard({
                   value={newMusicTrack.artist}
                   onChange={(e) => setNewMusicTrack({ ...newMusicTrack, artist: e.target.value })}
                   placeholder="Misal: The Piano Guys / Grand Entrance BGM"
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -12238,7 +12205,7 @@ export default function Dashboard({
                   className="form-select"
                   value={newMusicTrack.segment_id}
                   onChange={(e) => setNewMusicTrack({ ...newMusicTrack, segment_id: e.target.value })}
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                 >
                   {rundownList.map((seg) => (
                     <option key={seg.id} value={seg.id}>
@@ -12258,7 +12225,7 @@ export default function Dashboard({
                   value={newMusicTrack.cue_instruction}
                   onChange={(e) => setNewMusicTrack({ ...newMusicTrack, cue_instruction: e.target.value })}
                   placeholder="Misal: Fade in perlahan saat pengantin melangkah masuk"
-                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: '#FFF' }}
+                  style={{ width: '100%', background: 'var(--adm-bg-surface)', border: '1px solid var(--adm-border)', borderRadius: '6px', padding: '0.5rem 0.75rem', color: 'var(--adm-text-primary)' }}
                 />
               </div>
 
@@ -12270,7 +12237,7 @@ export default function Dashboard({
                   type="button"
                   className="btn btn-primary"
                   onClick={handleSaveMusicTrack}
-                  style={{ background: '#38BDF8', borderColor: '#38BDF8', color: '#0F172A', fontWeight: 800 }}
+                  style={{ background: '#0369A1', borderColor: '#0369A1', color: '#FFFFFF', fontWeight: 800 }}
                 >
                   Simpan ke Rundown
                 </button>
