@@ -1,11 +1,16 @@
 {
   "version": "2.5.0",
-  "commit_hash": "5bb3841a21d7b31af7eccfc4ad8a9408b5a899af",
-  "commit_short": "5bb3841",
-  "commit_message": "style(theme): refine light mode contrast across SPA and static pages",
-  "commit_author": "dimasachmad2",
-  "commit_date": "2026-12-06T14:39:17+07:00",
+  "commit_hash": "9e61357dea2261c6e4354c8f853612a55653b497",
+  "commit_short": "9e61357",
+  "commit_message": "feat(saas): implement single-DB multi-tenant, multi-vendor presets, dynamic plans & Super-Admin console",
+  "commit_author": "MC Connect",
+  "commit_date": "2026-12-25T08:32:15+07:00",
   "recent_commits": [
+    {
+      "hash": "9e61357",
+      "message": "feat(saas): implement single-DB multi-tenant, multi-vendor presets, dynamic plans & Super-Admin console",
+      "date": "2026-12-25T08:32:15+07:00"
+    },
     {
       "hash": "5bb3841",
       "message": "style(theme): refine light mode contrast across SPA and static pages",
@@ -25,14 +30,9 @@
       "hash": "7a1c407",
       "message": "fix(pwa): add manifest link and PNG icons for Android/PC installability",
       "date": "2026-11-28T22:11:33+07:00"
-    },
-    {
-      "hash": "b53c80c",
-      "message": "test: drop obsolete legacy-HTML assertions after SPA migration",
-      "date": "2026-11-28T10:48:42+07:00"
     }
   ],
-  "updated_at": "2026-12-25T01:32:15.874Z",
-  "release_title": "Pembaruan: style(theme): refine light mode contrast across SPA and static pages",
+  "updated_at": "2026-12-25T02:06:37.400Z",
+  "release_title": "Pembaruan: feat(saas): implement single-DB multi-tenant, multi-vendor presets, dynamic plans & Super-Admin console",
   "notification_active": true
 }

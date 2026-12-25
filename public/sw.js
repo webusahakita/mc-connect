@@ -1,8 +1,6 @@
-const CACHE_NAME = 'mc-connect-v19-rundown-ref-fixed';
+const CACHE_NAME = 'mc-connect-v21-no-html-cache';
 const ASSETS_TO_CACHE = [
-  '/',
   '/favicon.jpg',
-  '/manifest.json',
   '/css/app.css',
   '/css/admin.css',
   '/css/landing.css',
@@ -47,9 +45,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/super-admin') || url.pathname.startsWith('/live/') ||
+      url.pathname.startsWith('/build/') ||
       url.pathname === '/manifest.json' ||
+      event.request.mode === 'navigate' ||
       /^\/(admin|stage|vendor|login|bisnis|keunggulan)(\.html)?\/?$/.test(url.pathname)) {
-    return; // Tenant status, super-admin, live stage, and session responses must always hit the server.
+    return; // Always fetch fresh HTML, hashed bundles, tenant status, super-admin & live stage from server.
   }
   // Network first for CSS & JS to ensure immediate updates in browser
   if (url.pathname.endsWith('.css') || url.pathname.endsWith('.js')) {

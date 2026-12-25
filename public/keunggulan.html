@@ -616,16 +616,24 @@
                 font-size: 0.98rem;
             }
 
-            .floating-wa-btn span.wa-btn-text {
-                display: none;
+            .floating-wa-btn .wa-btn-text {
+                display: none !important;
             }
 
             .floating-wa-btn {
-                padding: 0.85rem;
+                padding: 0;
+                width: 48px;
+                height: 48px;
+                justify-content: center;
                 border-radius: 50%;
-                bottom: 20px;
-                right: 20px;
+                bottom: 18px;
+                right: 18px;
             }
+        }
+
+        .site-nav .nav-links a,
+        .site-nav .nav-actions .btn {
+            white-space: nowrap;
         }
 
         [data-theme="light"] .keunggulan-hero-title span {
@@ -1087,7 +1095,7 @@
                     <h4 class="advantage-title">CRM Klien & Pelacakan Nilai Kontrak (LTV)</h4>
                     <p class="advantage-desc">
                         Database pelanggan cerdas dengan riwayat pemesanan lengkap, pengelompokan klien (VIP, Korporat,
-                        Regular, Wedding Organizer), pelacakan total nilai kontrak seumur hidup (*Lifetime Value*), dan
+                        Regular, Wedding Organizer), pelacakan total nilai kontrak seumur hidup (<em>Lifetime Value</em>), dan
                         pencarian instan nama atau perusahaan klien.
                     </p>
                     <div class="advantage-tags">
@@ -1105,7 +1113,7 @@
                     </div>
                     <h4 class="advantage-title">Kalkulator Durasi Panggung & Anti-Bentrok</h4>
                     <p class="advantage-desc">
-                        Sistem mendeteksi otomatis total durasi waktu panggung (contoh: *3 Jam 30 Menit*) dari jam mulai
+                        Sistem mendeteksi otomatis total durasi waktu panggung (contoh: <em>3 Jam 30 Menit</em>) dari jam mulai
                         dan jam selesai acara untuk mencegah kekeliruan perhitungan overtime, dipadukan dengan validasi
                         database anti-bentrok tanggal dan waktu.
                     </p>
@@ -1298,7 +1306,7 @@
                             </tr>
                             <tr>
                                 <td class="dim-label"><strong>Ketahanan Tanpa Sinyal Internet</strong></td>
-                                <td class="col-conventional">Halaman gagal dimuat (*blank screen*) jika sinyal seluler
+                                <td class="col-conventional">Halaman gagal dimuat (<em>blank screen</em>) jika sinyal seluler
                                     drop di dalam ballroom gedung bawah tanah.</td>
                                 <td class="col-mcconnect"><strong>Offline-First PWA:</strong> Service Worker menjamin
                                     naskah panggung, efek suara, dan audio pack tetap beroperasi mulus tanpa internet.
@@ -1488,8 +1496,8 @@
                     </div>
                     <p class="faq-answer">
                         Sangat mudah. Anda cukup membuka browser di tablet (iPad atau Android tablet) lalu mengakses
-                        alamat web panggung (`/stage`). Layar panggung dirancang gelap kontras tinggi OLED dengan tombol
-                        sentuh ekstra besar, deteksi suara otomatis *Speech-to-Scroll*, dan indikator segmen acara.
+                        alamat web panggung (<code>/stage</code>). Layar panggung dirancang gelap kontras tinggi OLED dengan tombol
+                        sentuh ekstra besar, deteksi suara otomatis <em>Speech-to-Scroll</em>, dan indikator segmen acara.
                     </p>
                 </div>
 
@@ -1510,7 +1518,7 @@
                         <span>❓</span> Bagaimana jika koneksi internet di dalam gedung/ballroom hotel mati?
                     </div>
                     <p class="faq-answer">
-                        MC-Connect dilengkapi teknologi modern Progressive Web App (PWA) dengan *Service Worker* lokal.
+                        MC-Connect dilengkapi teknologi modern Progressive Web App (PWA) dengan <em>Service Worker</em> lokal.
                         Naskah acara yang sudah termuat akan tetap tersimpan di memori perangkat, efek suara soundboard
                         tetap dapat dimainkan, dan timer tetap berjalan akurat tanpa internet.
                     </p>
@@ -1638,7 +1646,7 @@
     </script>
 </body>
 <script>
-  // Dynamic pricing sync from Super-Admin (/api/public/plans)
+  // Dynamic pricing & live feature checklist sync from Super-Admin (/api/public/plans)
   (function () {
     fetch('/api/public/plans')
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -1648,8 +1656,28 @@
         if (!grid) return;
         var wa = String(data.support_whatsapp || '6287886136189').replace(/\D+/g, '');
         var fmt = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
+        var featureLabels = [
+          ['custom_domain', '1 Custom Domain Pribadi'],
+          ['ai_script', 'AI Co-Pilot Script Generator'],
+          ['ecc_print', 'Event Command Center & Cetak Multi-Dokumen'],
+          ['wardrobe', 'Wardrobe Tracker'],
+          ['music_bank', 'Master Bank Musik'],
+          ['soundboard', 'Soundboard DSP'],
+          ['presskit', 'One-Click Press Kit & Riders'],
+          ['live_share', 'Link Publik Live Stage & Vendor Cue (/live/*)'],
+          ['audit_logs', 'Audit Log Keamanan Enterprise']
+        ];
         grid.innerHTML = data.plans.map(function (p) {
-          var bullets = Array.isArray(p.display_bullets) ? p.display_bullets : [];
+          var f = p.features_json || {};
+          var liveBullets = [
+            'Portal Landing Page, Kalender Anti-Bentrok & Booking Form',
+            'Live Stage Prompter, Invoice QRIS & PWA Offline',
+            'Kru / Aset Anti-Bentrok: ' + (f.max_resources === null || f.max_resources === undefined ? 'Unlimited' : f.max_resources),
+            'Token AI / Bulan: ' + (f.max_ai_tokens === null || f.max_ai_tokens === undefined ? 'Unlimited' : f.max_ai_tokens)
+          ];
+          featureLabels.forEach(function (pair) {
+            if (f[pair[0]]) liveBullets.push(pair[1]);
+          });
           var msg = 'Halo Admin, saya tertarik berlangganan Paket ' + p.name + ' (' + fmt(p.price_monthly) + '/bulan). Bisa jelaskan langkah selanjutnya?';
           return '<div class="pricing-card' + (p.is_featured ? ' featured' : '') + '">' +
             (p.is_featured ? '<div class="pricing-badge">PALING DIMINATI</div>' : '') +
@@ -1657,7 +1685,7 @@
             '<div class="pricing-target">' + (p.tagline || '') + '</div>' +
             '<div class="pricing-price">' + fmt(p.price_monthly) + '</div>' +
             '<div class="pricing-period">Per Bulan • Bisa Berhenti Kapan Saja</div>' +
-            '<ul class="pricing-features">' + bullets.map(function (b) { return '<li><span>✓</span> ' + b + '</li>'; }).join('') + '</ul>' +
+            '<ul class="pricing-features">' + liveBullets.map(function (b) { return '<li><span>✓</span> ' + b + '</li>'; }).join('') + '</ul>' +
             '<a href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" class="btn ' + (p.is_featured ? 'btn-primary' : 'btn-secondary') + '">Pilih ' + p.name + '</a>' +
           '</div>';
         }).join('');

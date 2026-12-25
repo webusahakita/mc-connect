@@ -180,6 +180,18 @@ export default function SuperAdmin() {
       .catch(() => setAuth(false));
   }, [apiFetch, loadAll]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowCreate(false);
+        setEditTenant(null);
+        setPaymentTenant(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginLoading(true);
@@ -834,15 +846,15 @@ export default function SuperAdmin() {
           <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-white">Tambah Klien Baru (Manual)</h2>
-              <button onClick={() => setShowCreate(false)}><X className="h-5 w-5 text-slate-400" /></button>
+              <button type="button" aria-label="Tutup modal" onClick={() => setShowCreate(false)}><X className="h-5 w-5 text-slate-400" /></button>
             </div>
             <form onSubmit={handleCreateTenant} className="space-y-3 text-xs">
               <input required placeholder="Nama Usaha / Panggung" value={createForm.business_name} onChange={(e) => setCreateForm({ ...createForm, business_name: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input required type="email" placeholder="Email Login" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
                 <input required minLength={8} type="text" placeholder="Password Awal (min 8)" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <select value={createForm.vendor_type} onChange={(e) => setCreateForm({ ...createForm, vendor_type: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
                   {Object.entries(vendorPresets).length > 0
                     ? Object.entries(vendorPresets).map(([k, v]: [string, any]) => <option key={k} value={k}>{v.label}</option>)
@@ -852,11 +864,11 @@ export default function SuperAdmin() {
                   {plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="Subdomain (tanpa titik)" value={createForm.subdomain} onChange={(e) => setCreateForm({ ...createForm, subdomain: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
                 <input placeholder="Custom Domain (opsional)" value={createForm.custom_domain} onChange={(e) => setCreateForm({ ...createForm, custom_domain: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="WhatsApp Klien (628...)" value={createForm.owner_whatsapp} onChange={(e) => setCreateForm({ ...createForm, owner_whatsapp: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
                 <input type="number" placeholder="Durasi Trial (hari)" value={createForm.trial_days} onChange={(e) => setCreateForm({ ...createForm, trial_days: Number(e.target.value) })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
               </div>
@@ -872,10 +884,10 @@ export default function SuperAdmin() {
           <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-white">Kelola: {editTenant.name}</h2>
-              <button onClick={() => setEditTenant(null)}><X className="h-5 w-5 text-slate-400" /></button>
+              <button type="button" aria-label="Tutup modal" onClick={() => setEditTenant(null)}><X className="h-5 w-5 text-slate-400" /></button>
             </div>
             <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
                   <option value="active">Active</option>
                   <option value="suspended">Suspended</option>
@@ -884,11 +896,11 @@ export default function SuperAdmin() {
                   {plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="Subdomain" value={editForm.subdomain} onChange={(e) => setEditForm({ ...editForm, subdomain: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
                 <input placeholder="Custom Domain" value={editForm.custom_domain} onChange={(e) => setEditForm({ ...editForm, custom_domain: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="WhatsApp Klien" value={editForm.owner_whatsapp} onChange={(e) => setEditForm({ ...editForm, owner_whatsapp: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
                 <input type="number" placeholder="Perpanjang (+hari)" value={editForm.extend_days} onChange={(e) => setEditForm({ ...editForm, extend_days: e.target.value })} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
               </div>
@@ -918,7 +930,7 @@ export default function SuperAdmin() {
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-white">Catat Pembayaran: {paymentTenant.name}</h2>
-              <button onClick={() => setPaymentTenant(null)}><X className="h-5 w-5 text-slate-400" /></button>
+              <button type="button" aria-label="Tutup modal" onClick={() => setPaymentTenant(null)}><X className="h-5 w-5 text-slate-400" /></button>
             </div>
             <form onSubmit={handleRecordPayment} className="space-y-3 text-xs">
               <select value={payForm.plan_code} onChange={(e) => setPayForm({ ...payForm, plan_code: e.target.value })} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">

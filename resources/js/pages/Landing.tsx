@@ -41,6 +41,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { useLuxuryBgm, BGM_TRACKS, BgmTrackKey } from '@/hooks/useLuxuryBgm';
 import { useTheme } from '@/hooks/useTheme';
+import { useTenant } from '../context/TenantContext';
 
 export interface CalendarEventItem {
   id: number;
@@ -105,6 +106,8 @@ export default function Landing({
   onOpenStage: () => void;
 }) {
   const { isLight, toggleTheme } = useTheme();
+  const { data: tenantData } = useTenant();
+  const isMainSaasHost = tenantData?.is_main_host !== false;
   // CMS State
   const [bio, setBio] = useState({
     name: 'Arkanza Radja Maulana',
@@ -571,32 +574,34 @@ export default function Landing({
           </div>
 
           {/* Center Nav Links (Desktop) */}
-          <div className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <div className="hidden xl:flex items-center gap-3.5 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0">
             <button onClick={() => scrollTo('biodata')} className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">
               Biodata
             </button>
             <button onClick={() => scrollTo('katalog')} className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">
-              Paket Layanan
+              Paket
             </button>
             <button onClick={() => scrollTo('galeri')} className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">
-              Galeri Portofolio
+              Galeri
             </button>
             <button onClick={() => scrollTo('kalender')} className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">
-              Kalender Jadwal
+              Kalender
             </button>
             <button onClick={() => scrollTo('kebijakan')} className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">
-              Kebijakan & FAQ
+              FAQ
             </button>
             <button onClick={() => scrollTo('testimoni')} className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors">
               Testimoni
             </button>
-            <a
-              href="/bisnis"
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-600/40 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300 font-bold dark:hover:bg-amber-500/25 dark:hover:text-amber-200 transition-all text-xs"
-              title="Pelajari Platform SaaS MC-Connect untuk membuat website MC Anda sendiri"
-            >
-              <span>👑</span> Buat Web MC (SaaS)
-            </a>
+            {isMainSaasHost && (
+              <a
+                href="/bisnis"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full border border-amber-600/40 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300 font-bold dark:hover:bg-amber-500/25 dark:hover:text-amber-200 transition-all text-xs whitespace-nowrap"
+                title="Pelajari Platform SaaS MC-Connect untuk membuat website MC Anda sendiri"
+              >
+                <span>👑</span> SaaS
+              </a>
+            )}
           </div>
 
           {/* Right Action Buttons */}
@@ -734,15 +739,19 @@ export default function Landing({
                 <span className="text-xs text-slate-500">➔</span>
               </button>
 
-              <div className="h-px bg-slate-200 dark:bg-white/10 my-1" />
+              {isMainSaasHost && (
+                <>
+                  <div className="h-px bg-slate-200 dark:bg-white/10 my-1" />
 
-              <a
-                href="/bisnis"
-                className="flex items-center justify-between py-2.5 px-3 rounded-xl border border-amber-600/35 bg-amber-100 text-amber-900 font-bold hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 transition-all text-xs"
-              >
-                <span>👑 Buat Web MC Sendiri (SaaS)</span>
-                <span className="text-[10px] bg-amber-600/20 px-1.5 py-0.5 rounded text-amber-900 dark:text-amber-300">PRO</span>
-              </a>
+                  <a
+                    href="/bisnis"
+                    className="flex items-center justify-between py-2.5 px-3 rounded-xl border border-amber-600/35 bg-amber-100 text-amber-900 font-bold hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 transition-all text-xs"
+                  >
+                    <span>👑 Buat Web MC Sendiri (SaaS)</span>
+                    <span className="text-[10px] bg-amber-600/20 px-1.5 py-0.5 rounded text-amber-900 dark:text-amber-300">PRO</span>
+                  </a>
+                </>
+              )}
 
               <button
                 onClick={() => {
@@ -1399,10 +1408,14 @@ export default function Landing({
           </p>
 
           <div className="flex flex-col sm:flex-row flex-wrap justify-center items-center gap-2.5 sm:gap-4 text-xs font-medium">
-            <a href="/bisnis" className="font-bold text-amber-800 hover:text-amber-950 dark:text-amber-400 dark:hover:text-amber-300 hover:underline flex items-center gap-1">
-              <span>👑</span> Buat Web MC Profesional Sendiri (Platform SaaS)
-            </a>
-            <span className="hidden sm:inline text-slate-400 dark:text-slate-600">•</span>
+            {isMainSaasHost && (
+              <>
+                <a href="/bisnis" className="font-bold text-amber-800 hover:text-amber-950 dark:text-amber-400 dark:hover:text-amber-300 hover:underline flex items-center gap-1">
+                  <span>👑</span> Buat Web MC Profesional Sendiri (Platform SaaS)
+                </a>
+                <span className="hidden sm:inline text-slate-400 dark:text-slate-600">•</span>
+              </>
+            )}
             <button onClick={onOpenAdmin} className="text-slate-700 hover:text-amber-800 dark:text-slate-300 dark:hover:text-amber-400 hover:underline">
               Buka Command Center Admin
             </button>
