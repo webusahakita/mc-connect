@@ -47,6 +47,11 @@ export default function SaasWorkspacePanel({
   const [newRole, setNewRole] = useState('');
   const [newType, setNewType] = useState<'person' | 'equipment' | 'set'>('person');
   const [savingResource, setSavingResource] = useState(false);
+  const [assignedIds, setAssignedIds] = useState<number[]>([]);
+  const [assignSaving, setAssignSaving] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editRole, setEditRole] = useState('');
 
   const [shareState, setShareState] = useState<{ stage_url?: string; vendor_url?: string } | null>(null);
   const [shareLoading, setShareLoading] = useState(false);
@@ -122,8 +127,60 @@ export default function SaasWorkspacePanel({
     });
     if (res.ok) {
       toast.success('Kru/aset dihapus.');
+      setAssignedIds((prev) => prev.filter((x) => x !== id));
       await loadResources();
       await refresh();
+    }
+  };
+
+  const handleSaveResourceEdit = async (id: number) => {
+    if (!editName.trim()) return;
+    const token = await getCsrf();
+    const res = await fetch(`/api/resources/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({ name: editName.trim(), role: editRole.trim() || null }),
+    });
+    if (res.ok) {
+      toast.success('Data kru/aset diperbarui.');
+      setEditingId(null);
+      await loadResources();
+    } else {
+      toast.error('Gagal memperbarui kru/aset.');
+    }
+  };
+
+  const handleAssignToEvent = async () => {
+    if (!selectedEventId) {
+      toast.error('Pilih acara terlebih dahulu.');
+      return;
+    }
+    setAssignSaving(true);
+    try {
+      const token = await getCsrf();
+      const res = await fetch(`/api/events/${selectedEventId}/resources`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ resource_ids: assignedIds }),
+      });
+      const d = await res.json();
+      if (res.ok && d.success) {
+        toast.success('Kru bertugas berhasil disimpan untuk acara ini.');
+      } else {
+        toast.error(d.message || 'Gagal menyimpan penugasan kru.');
+      }
+    } finally {
+      setAssignSaving(false);
     }
   };
 
@@ -305,24 +362,85 @@ export default function SaasWorkspacePanel({
                 Belum ada kru/aset tambahan. Mode solo aktif (1 jadwal per slot waktu).
               </p>
             ) : (
-              resources.map((r) => (
-                <div key={r.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs">
-                  <div>
-                    <div className="font-bold text-white">{r.name}</div>
-                    <div className="text-slate-400">{r.role || r.resource_type}</div>
+              resources.map((r) => {
+                const isEditing = editingId === r.id;
+                const isAssigned = assignedIds.includes(r.id);
+                return (
+                  <div key={r.id} className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs space-y-2">
+                    {isEditing ? (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-white"
+                          placeholder="Nama kru"
+                        />
+                        <input
+                          value={editRole}
+                          onChange={(e) => setEditRole(e.target.value)}
+                          className="flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-200"
+                          placeholder="Peran"
+                        />
+                        <Button type="button" size="sm" onClick={() => handleSaveResourceEdit(r.id)} className="h-7 bg-emerald-600 text-white">Simpan</Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => setEditingId(null)} className="h-7 border-slate-700 text-slate-300">Batal</Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+                          <input
+                            type="checkbox"
+                            checked={isAssigned}
+                            onChange={(e) => {
+                              setAssignedIds((prev) =>
+                                e.target.checked ? [...prev, r.id] : prev.filter((x) => x !== r.id)
+                              );
+                            }}
+                            className="accent-amber-500 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-bold text-white truncate">{r.name}</div>
+                            <div className="text-slate-400 truncate">{r.role || r.resource_type}</div>
+                          </div>
+                        </label>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(r.id);
+                              setEditName(r.name);
+                              setEditRole(r.role || '');
+                            }}
+                            className="text-amber-400 hover:text-amber-300 text-[11px] font-bold"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteResource(r.id)}
+                            className="text-rose-400 hover:text-rose-300 p-1"
+                            title="Hapus kru/aset"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteResource(r.id)}
-                    className="text-rose-400 hover:text-rose-300 p-1"
-                    title="Hapus kru/aset"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
+          {resources.length > 0 && selectedEventId && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={assignSaving}
+              onClick={handleAssignToEvent}
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold"
+            >
+              {assignSaving ? 'Menyimpan...' : `Simpan Penugasan Kru ke Acara #${selectedEventId}`}
+            </Button>
+          )}
         </div>
 
         {/* Public Live Share & Support Access */}

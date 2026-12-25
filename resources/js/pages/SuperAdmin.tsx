@@ -410,8 +410,11 @@ export default function SuperAdmin() {
           </div>
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Email Super-Admin</label>
+              <label htmlFor="sa-email" className="block text-xs font-semibold text-slate-300 mb-1">Email Super-Admin</label>
               <input
+                id="sa-email"
+                name="email"
+                autoComplete="username"
                 type="email"
                 required
                 value={email}
@@ -420,8 +423,11 @@ export default function SuperAdmin() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+              <label htmlFor="sa-password" className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
               <input
+                id="sa-password"
+                name="password"
+                autoComplete="current-password"
                 type="password"
                 required
                 value={password}
@@ -549,6 +555,9 @@ export default function SuperAdmin() {
             <div className="relative max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
               <input
+                id="sa-tenant-search"
+                name="tenant_search"
+                aria-label="Cari nama, email, domain, profesi"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

@@ -108,6 +108,9 @@ export default function Landing({
   const { isLight, toggleTheme } = useTheme();
   const { data: tenantData } = useTenant();
   const isMainSaasHost = tenantData?.is_main_host !== false;
+  const vendorType = tenantData?.tenant?.vendor_type || 'mc';
+  const ownerLabel = tenantData?.tenant?.owner_label || 'MC';
+  const vendorLabel = vendorType === 'mc' ? 'Master of Ceremony' : (tenantData?.tenant?.vendor_label || 'Vendor Acara');
   // CMS State
   const [bio, setBio] = useState({
     name: 'Arkanza Radja Maulana',
@@ -654,7 +657,7 @@ export default function Landing({
               onClick={onOpenAdmin}
               className="hidden sm:flex border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white text-xs h-9"
             >
-              <Lock className="h-3 w-3 mr-1 text-amber-700 dark:text-amber-400" /> Portal MC
+              <Lock className="h-3 w-3 mr-1 text-amber-700 dark:text-amber-400" /> Portal {ownerLabel}
             </Button>
 
             {/* Mobile Hamburger Menu Toggle Button */}
@@ -762,7 +765,7 @@ export default function Landing({
               >
                 <span className="flex items-center gap-2">
                   <Lock className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
-                  Portal MC Admin
+                  Portal {ownerLabel} Admin
                 </span>
                 <span className="text-xs text-slate-600 dark:text-slate-500">Masuk ➔</span>
               </button>
@@ -1404,7 +1407,7 @@ export default function Landing({
           </div>
 
           <p className="max-w-md mx-auto text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-            Portal resmi pemesanan jadwal Master of Ceremony terpadu. Dilengkapi sistem anti-collision, live teleprompter, dan transparansi invoice resmi.
+            Portal resmi pemesanan jadwal {vendorLabel} terpadu. Dilengkapi sistem anti-collision, live coordination, dan transparansi invoice resmi.
           </p>
 
           <div className="flex flex-col sm:flex-row flex-wrap justify-center items-center gap-2.5 sm:gap-4 text-xs font-medium">
@@ -1930,7 +1933,7 @@ export default function Landing({
                 <Copy className="h-3.5 w-3.5 mr-1" /> Salin Link
               </Button>
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Berikut profil resmi ${bio.name} (Master of Ceremony): ${window.location.origin}`)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(`Berikut profil resmi ${bio.name} (${vendorLabel}): ${window.location.origin}`)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white py-2 shadow-md transition-all"

@@ -179,6 +179,10 @@
                     <span>➔</span>
                 </button>
 
+                <button type="button" class="btn btn-secondary" id="btnDemoLogin" style="width:100%; margin-top:0.75rem; min-height:44px; justify-content:center; border-color: rgba(212,175,55,0.45); color: var(--gold-primary); font-weight:700;">
+                    🚀 Coba Akun Demo (1-Klik Tanpa Password)
+                </button>
+
                 <div style="text-align:center; margin-top:1.5rem; font-size:0.85rem;">
                     <a href="/" style="color:var(--text-muted);">
                         ◀ Kembali ke Portal Publik
@@ -272,6 +276,35 @@
                 alertBox.style.display = 'block';
                 console.error(err);
             }
+        }
+
+        const demoBtn = document.getElementById('btnDemoLogin');
+        if (demoBtn) {
+            demoBtn.addEventListener('click', async function () {
+                demoBtn.disabled = true;
+                demoBtn.textContent = 'Membuka Sandbox Demo...';
+                try {
+                    const res = await fetch('/api/mc/demo-login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        credentials: 'same-origin'
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        if (window.MCSession && data.csrf_token) window.MCSession.setToken(data.csrf_token);
+                        window.location.href = '/admin';
+                    } else {
+                        demoBtn.disabled = false;
+                        demoBtn.textContent = '🚀 Coba Akun Demo (1-Klik Tanpa Password)';
+                        const alertBox = document.getElementById('loginAlert');
+                        alertBox.textContent = data.message || 'Akun Demo belum tersedia.';
+                        alertBox.style.display = 'block';
+                    }
+                } catch (err) {
+                    demoBtn.disabled = false;
+                    demoBtn.textContent = '🚀 Coba Akun Demo (1-Klik Tanpa Password)';
+                }
+            });
         }
     </script>
 </body>

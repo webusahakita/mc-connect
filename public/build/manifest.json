@@ -1,6 +1,6 @@
 {
-  "_badge-CpsU3NRE.js": {
-    "file": "assets/badge-CpsU3NRE.js",
+  "_badge-BugQvNWO.js": {
+    "file": "assets/badge-BugQvNWO.js",
     "name": "badge",
     "imports": [
       "_vendor-react-BTqx8ImI.js",
@@ -26,7 +26,7 @@
     "name": "vendor-react"
   },
   "resources/css/app.css": {
-    "file": "assets/app-B9VDZZOg.css",
+    "file": "assets/app-CamciVDP.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -64,7 +64,7 @@
     "isEntry": true
   },
   "resources/js/main.tsx": {
-    "file": "assets/main-CTOH6mmH.js",
+    "file": "assets/main-DGusJAM7.js",
     "name": "main",
     "src": "resources/js/main.tsx",
     "isEntry": true,
@@ -82,11 +82,11 @@
       "resources/js/pages/PublicLiveStage.tsx"
     ],
     "css": [
-      "assets/app-B9VDZZOg.css"
+      "assets/app-CamciVDP.css"
     ]
   },
   "resources/js/pages/Dashboard.tsx": {
-    "file": "assets/Dashboard-DfVJq9BH.js",
+    "file": "assets/Dashboard-BUNZhohu.js",
     "name": "Dashboard",
     "src": "resources/js/pages/Dashboard.tsx",
     "isDynamicEntry": true,
@@ -98,14 +98,14 @@
     ]
   },
   "resources/js/pages/Landing.tsx": {
-    "file": "assets/Landing-BVo0aeu3.js",
+    "file": "assets/Landing-DfMlHE4M.js",
     "name": "Landing",
     "src": "resources/js/pages/Landing.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-react-BTqx8ImI.js",
       "resources/js/main.tsx",
-      "_badge-CpsU3NRE.js",
+      "_badge-BugQvNWO.js",
       "_vendor-libs-BgRidR-l.js"
     ]
   },
@@ -120,7 +120,7 @@
     ]
   },
   "resources/js/pages/StageMode.tsx": {
-    "file": "assets/StageMode-C0xT0Njg.js",
+    "file": "assets/StageMode-PUxe3dQj.js",
     "name": "StageMode",
     "src": "resources/js/pages/StageMode.tsx",
     "isDynamicEntry": true,
@@ -128,12 +128,12 @@
       "_vendor-react-BTqx8ImI.js",
       "_useSoundboard-DhmnxOv3.js",
       "resources/js/main.tsx",
-      "_badge-CpsU3NRE.js",
+      "_badge-BugQvNWO.js",
       "_vendor-libs-BgRidR-l.js"
     ]
   },
   "resources/js/pages/SuperAdmin.tsx": {
-    "file": "assets/SuperAdmin-DNYRsz1n.js",
+    "file": "assets/SuperAdmin-CGZpMl4Y.js",
     "name": "SuperAdmin",
     "src": "resources/js/pages/SuperAdmin.tsx",
     "isDynamicEntry": true,
@@ -144,7 +144,7 @@
     ]
   },
   "resources/js/pages/TenantLocked.tsx": {
-    "file": "assets/TenantLocked-CKuPa10x.js",
+    "file": "assets/TenantLocked-DO4PPIUi.js",
     "name": "TenantLocked",
     "src": "resources/js/pages/TenantLocked.tsx",
     "isDynamicEntry": true,
@@ -155,13 +155,13 @@
     ]
   },
   "resources/js/pages/VendorCue.tsx": {
-    "file": "assets/VendorCue-BuV4FQnw.js",
+    "file": "assets/VendorCue-nwESNKEu.js",
     "name": "VendorCue",
     "src": "resources/js/pages/VendorCue.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_vendor-react-BTqx8ImI.js",
-      "_badge-CpsU3NRE.js",
+      "_badge-BugQvNWO.js",
       "resources/js/main.tsx",
       "_vendor-libs-BgRidR-l.js"
     ]

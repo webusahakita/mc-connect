@@ -1,11 +1,16 @@
 {
   "version": "2.5.0",
-  "commit_hash": "9e61357dea2261c6e4354c8f853612a55653b497",
-  "commit_short": "9e61357",
-  "commit_message": "feat(saas): implement single-DB multi-tenant, multi-vendor presets, dynamic plans & Super-Admin console",
+  "commit_hash": "007c79f2fbc2f1ca942e388e08d19f71e68bc6dd",
+  "commit_short": "007c79f",
+  "commit_message": "fix(saas): enforce plan feature guards, sync /bisnis features, white-label client landing & polish mobile/SW QA",
   "commit_author": "MC Connect",
-  "commit_date": "2026-12-25T08:32:15+07:00",
+  "commit_date": "2026-12-25T09:06:37+07:00",
   "recent_commits": [
+    {
+      "hash": "007c79f",
+      "message": "fix(saas): enforce plan feature guards, sync /bisnis features, white-label client landing & polish mobile/SW QA",
+      "date": "2026-12-25T09:06:37+07:00"
+    },
     {
       "hash": "9e61357",
       "message": "feat(saas): implement single-DB multi-tenant, multi-vendor presets, dynamic plans & Super-Admin console",
@@ -25,14 +30,9 @@
       "hash": "39f3f2c",
       "message": "feat: refine mobile UX, card views, ECC sync, Audit Trail, Soundboard & Wardrobe CRUD",
       "date": "2026-12-02T06:54:37+07:00"
-    },
-    {
-      "hash": "7a1c407",
-      "message": "fix(pwa): add manifest link and PNG icons for Android/PC installability",
-      "date": "2026-11-28T22:11:33+07:00"
     }
   ],
-  "updated_at": "2026-12-25T02:06:37.400Z",
-  "release_title": "Pembaruan: feat(saas): implement single-DB multi-tenant, multi-vendor presets, dynamic plans & Super-Admin console",
+  "updated_at": "2026-12-25T02:17:54.071Z",
+  "release_title": "Pembaruan: fix(saas): enforce plan feature guards, sync /bisnis features, white-label client landing & polish mobile/SW QA",
   "notification_active": true
 }

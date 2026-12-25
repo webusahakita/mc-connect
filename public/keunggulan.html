@@ -743,6 +743,9 @@
             </div>
 
             <div class="keunggulan-hero-actions">
+                <button type="button" id="btnBisnisDemoLogin" class="btn btn-primary" style="cursor:pointer;">
+                    🚀 Coba Akun Demo (1-Klik)
+                </button>
                 <a href="https://wa.me/6287886136189?text=Halo%20Admin%2C%20saya%20tertarik%20untuk%20berlangganan%20Website%20MC-Connect.%20Bisa%20jelaskan%20paket%20dan%20fitur-fiturnya%3F"
                     target="_blank" rel="noopener" class="btn btn-wa-cta">
                     📅 Mulai Berlangganan (0878-8613-6189)
@@ -1691,6 +1694,36 @@
         }).join('');
       })
       .catch(function () {});
+  })();
+
+  // 1-Click Sandbox Demo Login button
+  (function () {
+    var btn = document.getElementById('btnBisnisDemoLogin');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Membuka Sandbox Demo...';
+      fetch('/api/mc/demo-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'same-origin'
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (res.ok && res.d.success) {
+            window.location.href = '/admin';
+          } else {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            alert((res.d && res.d.message) || 'Akun demo belum tersedia.');
+          }
+        })
+        .catch(function () {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        });
+    });
   })();
 </script>
 

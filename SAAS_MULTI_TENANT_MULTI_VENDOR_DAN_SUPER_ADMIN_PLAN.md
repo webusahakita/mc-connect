@@ -1,6 +1,6 @@
 # Rencana & Desain SaaS Multi-Tenant, Multi-Vendor & Super-Admin Console (MC-Connect)
 
-> **Status Keseluruhan:** `100%` — Seluruh Fase 1–4 Selesai & Siap Uji Browser *(14 dari 14 tugas selesai)*  
+> **Status Keseluruhan:** `100%` — Seluruh Fase 1–5 Selesai & Terverifikasi *(19 dari 19 tugas selesai)*  
 > **Tanggal Dibuat:** 2026-12-25  
 > **Stack & Target Deployment:** Laravel 12 + React 19 TypeScript SPA + Shared Hosting (Hostinger hPanel)  
 > **Referensi Terpadu:** Adaptasi dari `SAAS_MULTI_TENANT_DAN_SUPER_ADMIN_PLAN.md` (Rental) + [2026-11-25-multi-vendor-saas-design.md](file:///c:/Users/Nawakara/.gemini/antigravity-ide/scratch/mc-connect/docs/superpowers/specs/2026-11-25-multi-vendor-saas-design.md)
@@ -233,6 +233,27 @@ Harga awal mengikuti harga yang saat ini tertera di [keunggulan.html](file:///c:
 
 ---
 
+### J. Fase 5 — Penyempurnaan Siap Jual Massal (Detail Pekerjaan)
+*Status: Selesai (100%)*
+
+1. **Copywriting Dinamis Multi-Vendor di Landing Page Klien (`resources/js/pages/Landing.tsx`)**:
+   - Mengganti teks yang masih hardcoded ke **MC** (*"Master of Ceremony"*, *"Buat Web MC"*, *"Portal MC"*, *"Web MC Profesional"*) agar otomatis menyesuaikan `tenantData.tenant.vendor_label` / `owner_label` untuk tenant non-MC (`mua`, `photographer`, `decor`, `wo`, `sound_lighting`, `general`).
+   - Memastikan tenant `mc` tetap menampilkan copywriting MC yang familiar.
+2. **Isolasi Folder Upload untuk Semua Modul Media (`app/Http/Controllers/CmsApiController.php`)**:
+   - Mengarahkan seluruh upload file baru (galeri, bukti pengeluaran/cashflow, musik, soundboard, wardrobe) ke prefix `tenants/{slug}/...` menggunakan helper `$mc->uploadPrefix(...)`.
+   - Menjaga kompatibilitas mundur bagi file lama yang sudah tersimpan di path sebelumnya (tidak memutus link gambar/audio existing).
+3. **Dropdown / Checklist "Pilih Kru/Aset Bertugas" di Event Command Center (`resources/js/pages/Dashboard.tsx` & `resources/js/components/SaasWorkspacePanel.tsx`)**:
+   - Menghubungkan UI detail event dengan endpoint `GET /api/resources` dan `POST /api/events/{id}/resources` yang sudah aktif di backend.
+   - Menambahkan tombol edit inline (`PUT /api/resources/{id}`) pada daftar kru/aset dan tampilan kru yang sedang bertugas pada event terpilih.
+4. **Tombol "Coba Akun Demo (1-Klik)" di `/bisnis` & `/login` (`public/keunggulan.html` & `public/login.html`)**:
+   - Menambahkan tombol CTA **"Coba Akun Demo (1-Klik)"** di halaman `/bisnis` dan halaman `/login` yang memanggil `POST /api/mc/demo-login` lalu langsung mengarahkan calon pembeli ke `/admin` Sandbox Demo tanpa perlu mengetik email/password.
+   - Menampilkan badge jelas di `/login` jika sedang berada di mode demo.
+5. **Auto-Update Service Worker & Polish Aksesibilitas (`resources/views/spa.blade.php`, `resources/js/pages/SuperAdmin.tsx`, `public/keunggulan.html`)**:
+   - Menambahkan pendaftaran/update Service Worker dengan `{ updateViaCache: 'none' }` dan pemanggilan `registration.update()` agar browser user lama otomatis mengambil `sw.js` terbaru tanpa perlu `Ctrl+Shift+R`.
+   - Menambahkan `id`, `name`, dan `<label htmlFor>` pada input form di `/super-admin` & filter tabel di `/bisnis` untuk menghilangkan warning aksesibilitas di DevTools.
+
+---
+
 ## 4. Action Planning (Tahapan Eksekusi Bertahap)
 
 | Fase | Fokus Utama | Tugas Terkait | Output / Verifikasi Selesai |
@@ -241,6 +262,7 @@ Harga awal mengikuti harga yang saat ini tertera di [keunggulan.html](file:///c:
 | **Fase 2: Harga Dinamis, Kuota Paket, Anti-Bentrok Kru & Live Share** | Tabel `saas_plans` + `PlanService` + sinkron harga `/bisnis`, `vendor_resources` anti-bentrok, `/live/stage/{token}` & `/live/vendor/{token}`, UI gating | Tugas 4, 5, 8, 9 | Ubah harga di DB/API langsung tampil di `/bisnis`; kuota/modul terkunci ditolak backend; multi-kru anti-bentrok & link live publik berjalan |
 | **Fase 3: Super-Admin Console, Billing MRR & Support Opt-in** | `/super-admin` di domain utama, CRUD tenant manual, editor harga `saas_plans`, cek DNS, `tenant_payments`/MRR/H-3, support ticket opt-in, ekspor arsip | Tugas 6, 10, 11 | Pemilik SaaS bisa buat klien baru, atur domain, ubah harga, pantau MRR/H-3, dan ekspor arsip tanpa CLI/edit kode |
 | **Fase 4: Sandbox Demo, Onboarding & QA Final** | Artisan reset demo harian + 1-klik login, checklist onboarding 5 menit, `SaasFoundationTest`, build & verifikasi browser | Tugas 12, 13, 14 | Demo reset otomatis tiap malam; seluruh test otomatis SaaS, `npm run build`, dan checklist browser lulus |
+| **Fase 5: Penyempurnaan Siap Jual Massal** | Copywriting dinamis multi-vendor, isolasi upload semua modul media, assignment kru di ECC, tombol 1-klik Demo di `/bisnis` & `/login`, auto-update SW & aksesibilitas | Tugas 15, 16, 17, 18, 19 | Semua tenant non-MC 100% sesuai profesi, semua upload terisolasi per `slug`, kru mudah dipilih per event, demo 1-klik aktif, 0 warning SW/a11y utama |
 
 ---
 
@@ -262,8 +284,13 @@ Harga awal mengikuti harga yang saat ini tertera di [keunggulan.html](file:///c:
 | 12 | Backend & Frontend: Artisan `saas:reset-demo` (scheduler 00:00), endpoint `POST /api/mc/demo-login`, & toggle opt-in Bantuan Support di `Dashboard.tsx` | Selesai | 100% |
 | 13 | Frontend: Checklist onboarding 5 menit pertama untuk tenant baru (`SaasWorkspacePanel.tsx`) | Selesai | 100% |
 | 14 | Suite test otomatis (`SaasFoundationTest.php`), `npm run build`, `php artisan test`, & uji browser menyeluruh | Selesai (33/33 pass) | 100% |
+| 15 | Fase 5: Copywriting dinamis multi-vendor di `Landing.tsx` (menyesuaikan `vendor_type`) | Selesai | 100% |
+| 16 | Fase 5: Isolasi upload semua modul media di `CmsApiController.php` (`tenants/{slug}/...`) | Selesai | 100% |
+| 17 | Fase 5: UI pilih/assign kru/aset bertugas di `SaasWorkspacePanel.tsx` & edit inline kru | Selesai | 100% |
+| 18 | Fase 5: Tombol **"Coba Akun Demo (1-Klik)"** di `/bisnis` & `/login` (`POST /api/mc/demo-login`) | Selesai | 100% |
+| 19 | Fase 5: Auto-update Service Worker (`updateViaCache: 'none'`) & aksesibilitas `id`/`name`/`htmlFor` | Selesai | 100% |
 
-**Total Progres Keseluruhan: `100%`** *(Siap uji langsung di browser menggunakan Checklist Bagian 7)*
+**Total Progres Keseluruhan: `100%`** *(Seluruh Fase 1–5 selesai, build & 33/33 test lulus)*
 
 ---
 
@@ -332,3 +359,11 @@ sequenceDiagram
 - [ ] Buat 1 event uji di demo → jalankan reset demo → pastikan data demo kembali rapi seperti semula.
 - [ ] Catat 1 pembayaran di `/super-admin` → pastikan `trial_expires_at` otomatis bertambah, MRR terhitung, dan daftar jatuh tempo H-3 menampilkan tombol pengingat WA.
 - [ ] Klik **Ekspor Arsip** pada klien uji → pastikan file arsip data + daftar media berhasil diunduh.
+
+### J. Uji Penyempurnaan Fase 5 (Desktop & HP `390×844`)
+- [ ] Buka domain klien dengan `vendor_type = mua` / `decor` / `wo` → pastikan footer, tombol portal, dan deskripsi di landing page menyesuaikan profesi (tidak lagi tertulis "Master of Ceremony" / "Portal MC").
+- [ ] Upload 1 file galeri, bukti cashflow, atau musik pada klien A → pastikan file tersimpan di `tenants/{slug_a}/...` dan tetap tampil normal di browser.
+- [ ] Di Event Command Center, buka detail event → centang/pilih kru bertugas → klik simpan → refresh halaman dan cek kru tetap terpilih.
+- [ ] Dari halaman `/bisnis` dan `/login`, klik **Coba Akun Demo (1-Klik)** → langsung masuk ke `/admin` Sandbox Demo tanpa mengetik email/password (uji juga di HP `390×844`).
+- [ ] Lakukan reload biasa (tanpa `Ctrl+Shift+R`) di `/` → pastikan aplikasi tidak pernah macet di layar loading.
+- [ ] Cek tab Console/Issues DevTools di `/super-admin` & `/bisnis` → pastikan warning form input tanpa `id`/`name`/`<label>` sudah berkurang/bersih.

@@ -386,14 +386,15 @@ class CmsApiController extends Controller
             $file = $request->file('photo_file');
             $filename = 'profile_' . time() . '.' . $file->getClientOriginalExtension();
             
-            $destinationPath = public_path('uploads/profile');
+            $relDir = 'uploads/' . $mc->uploadPrefix('profile');
+            $destinationPath = public_path($relDir);
             if (!file_exists($destinationPath)) {
                 mkdir($destinationPath, 0755, true);
             }
             $file->move($destinationPath, $filename);
             
             // Delete old file if it's a local storage path and different
-            if ($mc->foto_profil && \Illuminate\Support\Str::startsWith($mc->foto_profil, '/uploads/profile/')) {
+            if ($mc->foto_profil && \Illuminate\Support\Str::startsWith($mc->foto_profil, '/uploads/')) {
                 $oldPath = public_path(ltrim($mc->foto_profil, '/'));
                 if (file_exists($oldPath) && realpath($oldPath) !== realpath($destinationPath . '/' . $filename)) {
                     @unlink($oldPath);
@@ -417,13 +418,14 @@ class CmsApiController extends Controller
                             $ext = in_array($type, ['jpg', 'jpeg', 'png', 'gif', 'webp']) ? $type : 'jpg';
                             if ($ext === 'jpeg') $ext = 'jpg';
                             $filename = 'profile_' . time() . '.' . $ext;
-                            $destinationPath = public_path('uploads/profile');
+                            $relDir = 'uploads/' . $mc->uploadPrefix('profile');
+                            $destinationPath = public_path($relDir);
                             if (!file_exists($destinationPath)) {
                                 mkdir($destinationPath, 0755, true);
                             }
                             file_put_contents($destinationPath . '/' . $filename, $decodedData);
                             
-                            if ($mc->foto_profil && \Illuminate\Support\Str::startsWith($mc->foto_profil, '/uploads/profile/')) {
+                            if ($mc->foto_profil && \Illuminate\Support\Str::startsWith($mc->foto_profil, '/uploads/')) {
                                 $oldPath = public_path(ltrim($mc->foto_profil, '/'));
                                 if (file_exists($oldPath) && realpath($oldPath) !== realpath($destinationPath . '/' . $filename)) {
                                     @unlink($oldPath);
@@ -532,12 +534,13 @@ class CmsApiController extends Controller
                     $photoData = base64_decode($photoData);
                     if ($photoData !== false) {
                         $filename = 'gallery_' . time() . '_' . $idx . '.' . $ext;
-                        $destinationPath = public_path('uploads/gallery');
+                        $relDir = 'uploads/' . $mc->uploadPrefix('gallery');
+                        $destinationPath = public_path($relDir);
                         if (!file_exists($destinationPath)) {
                             mkdir($destinationPath, 0755, true);
                         }
                         file_put_contents($destinationPath . '/' . $filename, $photoData);
-                        $url = '/uploads/gallery/' . $filename;
+                        $url = '/' . $relDir . '/' . $filename;
                     }
                 }
             }
@@ -714,12 +717,13 @@ class CmsApiController extends Controller
                         $ext = in_array($type, ['jpg', 'jpeg', 'png', 'webp']) ? $type : 'png';
                         if ($ext === 'jpeg') $ext = 'jpg';
                         $filename = 'qris_' . $mc->id . '_' . time() . '.' . $ext;
-                        $destinationPath = public_path('uploads/qris');
+                        $relDir = 'uploads/' . $mc->uploadPrefix('qris');
+                        $destinationPath = public_path($relDir);
                         if (!file_exists($destinationPath)) {
                             @mkdir($destinationPath, 0755, true);
                         }
                         file_put_contents($destinationPath . '/' . $filename, $decoded);
-                        $payload['qrisUrl'] = '/uploads/qris/' . $filename;
+                        $payload['qrisUrl'] = '/' . $relDir . '/' . $filename;
                     }
                 }
             }
@@ -759,12 +763,13 @@ class CmsApiController extends Controller
                             }
 
                             $filename = $prefix . '_' . $mc->id . '_' . time() . '.' . $ext;
-                            $destPath = public_path('uploads/logos');
+                            $relDir = 'uploads/' . $mc->uploadPrefix('logos');
+                            $destPath = public_path($relDir);
                             if (!file_exists($destPath)) {
                                 @mkdir($destPath, 0755, true);
                             }
                             file_put_contents($destPath . '/' . $filename, $decoded);
-                            $payload[$field] = '/uploads/logos/' . $filename;
+                            $payload[$field] = '/' . $relDir . '/' . $filename;
                         }
                     }
                 }
@@ -1036,12 +1041,13 @@ class CmsApiController extends Controller
                     $photoData = base64_decode($photoData);
                     if ($photoData !== false) {
                         $filename = 'wardrobe_' . time() . '_' . $idx . '.' . $ext;
-                        $destinationPath = public_path('uploads/wardrobe');
+                        $relDir = 'uploads/' . $mc->uploadPrefix('wardrobe');
+                        $destinationPath = public_path($relDir);
                         if (!file_exists($destinationPath)) {
                             mkdir($destinationPath, 0755, true);
                         }
                         file_put_contents($destinationPath . '/' . $filename, $photoData);
-                        $url = '/uploads/wardrobe/' . $filename;
+                        $url = '/' . $relDir . '/' . $filename;
                     }
                 }
             }
@@ -1376,7 +1382,7 @@ class CmsApiController extends Controller
 
         $buktiPath = null;
         if ($request->hasFile('proof')) {
-            $buktiPath = $request->file('proof')->store('cashflow_proofs', 'public');
+            $buktiPath = $request->file('proof')->store($mc->uploadPrefix('cashflow_proofs'), 'public');
         }
 
         if (!empty($validated['id'])) {
@@ -2027,14 +2033,15 @@ class CmsApiController extends Controller
             $safeBaseName = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
             $safeBaseName = substr($safeBaseName, 0, 40);
             $filename = 'audio_' . time() . '_' . \Illuminate\Support\Str::random(10) . '_' . $safeBaseName . '.' . $ext;
-            $destPath = public_path('uploads/music');
+            $relDir = 'uploads/' . $mc->uploadPrefix('music');
+            $destPath = public_path($relDir);
             if (!file_exists($destPath)) {
                 @mkdir($destPath, 0755, true);
             }
             $file->move($destPath, $filename);
             return response()->json([
                 'success' => true,
-                'url' => '/uploads/music/' . $filename
+                'url' => '/' . $relDir . '/' . $filename
             ]);
         }
         return response()->json(['success' => false, 'message' => 'Tidak ada berkas yang diunggah.'], 400);
@@ -2159,12 +2166,13 @@ class CmsApiController extends Controller
             $request->validate(['audio' => 'required|file|mimes:mp3,wav,ogg,m4a,aac|max:10240']);
             $file = $request->file('audio');
             $filename = time() . '_sb_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
-            $dest = public_path('uploads/soundboard');
+            $relDir = 'uploads/' . $mc->uploadPrefix('soundboard');
+            $dest = public_path($relDir);
             if (!file_exists($dest)) {
                 mkdir($dest, 0755, true);
             }
             $file->move($dest, $filename);
-            return response()->json(['success' => true, 'url' => '/uploads/soundboard/' . $filename]);
+            return response()->json(['success' => true, 'url' => '/' . $relDir . '/' . $filename]);
         }
         return response()->json(['success' => false, 'message' => 'Tidak ada file audio yang diunggah.'], 400);
     }

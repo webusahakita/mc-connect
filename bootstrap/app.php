@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/mc/login',
+            'api/mc/demo-login',
             'api/super-admin/login',
             'api/book/request',
             'api/calendar/check-availability',
