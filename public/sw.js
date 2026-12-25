@@ -46,8 +46,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/') ||
+      url.pathname.startsWith('/super-admin') || url.pathname.startsWith('/live/') ||
+      url.pathname === '/manifest.json' ||
       /^\/(admin|stage|vendor|login|bisnis|keunggulan)(\.html)?\/?$/.test(url.pathname)) {
-    return; // Session responses must always come from the server.
+    return; // Tenant status, super-admin, live stage, and session responses must always hit the server.
   }
   // Network first for CSS & JS to ensure immediate updates in browser
   if (url.pathname.endsWith('.css') || url.pathname.endsWith('.js')) {

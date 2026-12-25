@@ -3,7 +3,10 @@
 use App\Models\UserMC;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
+
+Schedule::command('saas:reset-demo')->dailyAt('00:00');
 
 Artisan::command('mc:create-owner {email?} {--name=}', function () {
     $email = $this->argument('email') ?: $this->ask('Email owner');

@@ -3,6 +3,10 @@ const Landing = React.lazy(() => import('./pages/Landing'));
 const Dashboard = React.lazy(() => import('./pages/Dashboard'));
 const StageMode = React.lazy(() => import('./pages/StageMode'));
 const VendorCue = React.lazy(() => import('./pages/VendorCue'));
+const SuperAdmin = React.lazy(() => import('./pages/SuperAdmin'));
+const TenantLocked = React.lazy(() => import('./pages/TenantLocked'));
+const PublicLiveStage = React.lazy(() => import('./pages/PublicLiveStage'));
+import { TenantProvider, useTenant } from './context/TenantContext';
 import { Button } from './components/ui/button';
 import { Badge } from './components/ui/badge';
 import { toast } from 'sonner';
@@ -25,6 +29,45 @@ import {
 import { useTheme } from './hooks/useTheme';
 
 export default function App() {
+  return (
+    <TenantProvider>
+      <AppGate />
+    </TenantProvider>
+  );
+}
+
+function AppGate() {
+  const { data: tenantData } = useTenant();
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+
+  if (pathname.startsWith('/super-admin')) {
+    return (
+      <React.Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+        <SuperAdmin />
+      </React.Suspense>
+    );
+  }
+  const liveStageMatch = pathname.match(/^\/live\/(stage|vendor)\/([^/]+)/i);
+  if (liveStageMatch) {
+    return (
+      <React.Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+        <PublicLiveStage mode={liveStageMatch[1].toLowerCase() as 'stage' | 'vendor'} token={liveStageMatch[2]} />
+      </React.Suspense>
+    );
+  }
+  if (tenantData?.is_locked && !tenantData?.is_main_host) {
+    return (
+      <React.Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+        <TenantLocked />
+      </React.Suspense>
+    );
+  }
+
+  return <AppInner />;
+}
+
+function AppInner() {
+  const { data: tenantData, buildWhatsappUrl } = useTenant();
   const { isLight, toggleTheme } = useTheme();
   const getInitialView = (): 'admin' | 'stage' | 'vendor' | 'landing' => {
     if (typeof window === 'undefined') return 'admin';
@@ -187,6 +230,28 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased flex flex-col">
+      {/* Support Impersonation Banner */}
+      {tenantData?.support_mode && (
+        <div className="bg-indigo-600 text-white text-xs font-bold px-4 py-2 text-center">
+          Mode Bantuan Support SaaS Aktif (maks. 30 menit). Seluruh aktivitas tercatat di Audit Log.
+        </div>
+      )}
+      {/* Trial / Subscription Expiring Soon Banner (<= 7 days) */}
+      {isAuthenticated && tenantData?.days_remaining !== null && tenantData?.days_remaining !== undefined && tenantData.days_remaining <= 7 && !tenantData.is_locked && (
+        <div className="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-2 flex flex-wrap items-center justify-center gap-3">
+          <span>
+            Masa aktif paket {tenantData.plan?.plan_name} tersisa {tenantData.days_remaining} hari.
+          </span>
+          <a
+            href={buildWhatsappUrl(`Halo Support, saya ingin memperpanjang langganan ${tenantData.tenant?.name} (${tenantData.tenant?.domain}).`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline font-extrabold"
+          >
+            Perpanjang via WhatsApp
+          </a>
+        </div>
+      )}
       {/* Top Enterprise Modern App Shell Bar (Only shown on Stage/Vendor screens, Admin has its own full sidebar workspace) */}
       {(currentView === 'stage' || currentView === 'vendor') && (
         <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 dark:border-slate-800/80 dark:bg-slate-900/95 px-3 sm:px-4 backdrop-blur-md shadow-sm dark:shadow-md">

@@ -34,7 +34,8 @@ class AntiCollisionService
         string $startTime,
         string $endTime,
         ?int $excludeEventId = null,
-        ?int $bufferMinutes = null
+        ?int $bufferMinutes = null,
+        ?int $resourceId = null
     ): array {
         $buffer = $bufferMinutes ?? $this->defaultBufferMinutes;
 
@@ -42,11 +43,12 @@ class AntiCollisionService
         $startFormatted = strlen($startTime) === 5 ? $startTime . ':00' : $startTime;
         $endFormatted = strlen($endTime) === 5 ? $endTime . ':00' : $endTime;
 
-        $query = Event::whereHas('client', function ($q) use ($mcId) {
-            $q->where('mc_id', $mcId);
-        })
-        ->where('tanggal_acara', $eventDate)
-        ->whereIn('status', ['Terkunci', 'Tentative', 'Review']);
+        $query = Event::with('assignedResources')
+            ->whereHas('client', function ($q) use ($mcId) {
+                $q->where('mc_id', $mcId);
+            })
+            ->whereDate('tanggal_acara', $eventDate)
+            ->whereIn('status', ['Terkunci', 'Tentative', 'Review']);
 
         if ($excludeEventId) {
             $query->where('id', '!=', $excludeEventId);
@@ -73,6 +75,51 @@ class AntiCollisionService
             $q->where('waktu_selesai', '>', $reqStartMinusBuffer)
               ->where('waktu_mulai', '<', $reqEndPlusBuffer);
         })->get();
+
+        // Multi-resource Anti-Bentrok evaluation (solo vendors with 0/1 active resource keep strict overlap lock)
+        $activeResourceIds = \App\Models\VendorResource::where('mc_id', $mcId)
+            ->where('is_active', true)
+            ->pluck('id')
+            ->all();
+        $totalResources = count($activeResourceIds);
+
+        if ($conflicts->isNotEmpty() && $totalResources > 1) {
+            if ($resourceId !== null) {
+                $resourceConflicts = $conflicts->filter(function (Event $ev) use ($resourceId) {
+                    return $ev->assignedResources->contains('id', $resourceId);
+                });
+                if ($resourceConflicts->isEmpty()) {
+                    return [
+                        'has_collision' => false,
+                        'count' => 0,
+                        'remaining_capacity' => $totalResources - $conflicts->count(),
+                        'conflicting_event' => null,
+                        'message' => 'Kru/aset yang dipilih tersedia pada jadwal tersebut.',
+                    ];
+                }
+                $conflicts = $resourceConflicts;
+            } else {
+                $busyResourceIds = [];
+                foreach ($conflicts as $ev) {
+                    foreach ($ev->assignedResources as $res) {
+                        $busyResourceIds[$res->id] = true;
+                    }
+                }
+                $busyCount = count($busyResourceIds);
+                // If unassigned overlapping events exist, count each as consuming 1 slot
+                $unassignedCount = $conflicts->filter(fn (Event $ev) => $ev->assignedResources->isEmpty())->count();
+                $remaining = $totalResources - min($totalResources, $busyCount + $unassignedCount);
+                if ($remaining > 0) {
+                    return [
+                        'has_collision' => false,
+                        'count' => 0,
+                        'remaining_capacity' => $remaining,
+                        'conflicting_event' => null,
+                        'message' => "Jadwal tersedia ({$remaining} dari {$totalResources} kru/aset masih kosong).",
+                    ];
+                }
+            }
+        }
 
         if ($conflicts->isNotEmpty()) {
             $first = $conflicts->first();

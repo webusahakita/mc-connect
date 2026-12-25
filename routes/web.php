@@ -2,13 +2,32 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\EnsureMcAuthenticated;
+use App\Http\Middleware\EnsureSaasMainHost;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\SpaController;
+use App\Http\Controllers\SuperAdminApiController;
+use App\Http\Controllers\TenantApiController;
+
+// Dynamic tenant-aware PWA manifest
+Route::get('/manifest.json', [TenantApiController::class, 'manifest'])->name('tenant.manifest');
 
 // Public Document Access (Secured by Token / Session Validation in Controller)
 Route::get('/invoices/{id}/print', [InvoiceController::class, 'show'])->name('invoice.print');
 Route::get('/invoices/{id}/pdf', [InvoiceController::class, 'downloadPdf'])->name('invoice.pdf');
 Route::get('/events/{id}/spk', [InvoiceController::class, 'showSpk'])->name('event.spk');
+
+// Support Impersonation One-Time Ticket Redeem (validates host & 45s single-use token)
+Route::get('/support-access/{ticket}', [SuperAdminApiController::class, 'redeemSupportTicket'])->name('support.redeem');
+
+// Public Shareable Live Stage Command & Vendor Cue (no login required, validated by token)
+Route::get('/live/stage/{token}', SpaController::class)->name('live.stage');
+Route::get('/live/vendor/{token}', SpaController::class)->name('live.vendor');
+
+// Super-Admin Web Console (STRICTLY main SaaS host only)
+Route::middleware(EnsureSaasMainHost::class)->group(function () {
+    Route::get('/super-admin', SpaController::class)->name('super-admin');
+    Route::get('/super-admin/{any}', SpaController::class)->where('any', '.*');
+});
 
 // Modern Decoupled SPA Routes (React 19 + TypeScript)
 Route::get('/', SpaController::class)->name('home');

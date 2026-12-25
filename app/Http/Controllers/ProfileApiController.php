@@ -66,20 +66,21 @@ class ProfileApiController extends Controller
                         
                         if ($decodedData !== false) {
                             $filename = 'profile_' . time() . '.' . $type;
-                            $destinationPath = public_path('uploads/profile');
+                            $relDir = 'uploads/' . $mc->uploadPrefix('profile');
+                            $destinationPath = public_path($relDir);
                             if (!file_exists($destinationPath)) {
                                 mkdir($destinationPath, 0755, true);
                             }
                             file_put_contents($destinationPath . '/' . $filename, $decodedData);
-                            
+
                             if ($mc->foto_profil && \Illuminate\Support\Str::startsWith($mc->foto_profil, '/uploads/')) {
                                 $oldPath = public_path(ltrim($mc->foto_profil, '/'));
                                 if (file_exists($oldPath)) {
                                     @unlink($oldPath);
                                 }
                             }
-                            
-                            $photoPath = '/uploads/profile/' . $filename;
+
+                            $photoPath = '/' . $relDir . '/' . $filename;
                         }
                     }
                 }
@@ -119,11 +120,26 @@ class ProfileApiController extends Controller
             'email' => 'required|email',
             'password' => 'required|string',
         ]);
+        $hostTenant = $request->attributes->get('tenant');
         $mc = UserMC::where('email', $validated['email'])->first();
+
+        // Bind login strictly to the tenant domain when accessed from a client domain
+        if ($mc && $hostTenant && (int) $mc->id !== (int) $hostTenant->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email tidak terdaftar pada domain ini.',
+            ], 401)->header('Cache-Control', 'no-store, private');
+        }
 
         if ($mc && Hash::check($validated['password'], $mc->password_hash)) {
             $request->session()->regenerate();
             $request->session()->put('mc_user_id', $mc->id);
+            $request->session()->put('mc_tenant_id', $mc->id);
+            $request->session()->forget(['mc_support_mode', 'mc_support_expires_at', 'mc_support_actor']);
+
+            $mc->timestamps = false;
+            $mc->forceFill(['last_active_at' => now()])->saveQuietly();
+            $mc->timestamps = true;
 
             AuditLogger::record(
                 $mc->id,
@@ -143,8 +159,12 @@ class ProfileApiController extends Controller
                 'user' => [
                     'id' => $mc->id,
                     'name' => $mc->nama_panggung,
+                    'business_name' => $mc->displayName(),
                     'email' => $mc->email,
-                    'tier' => $mc->tier_langganan
+                    'tier' => $mc->normalizedPlanCode(),
+                    'vendor_type' => $mc->vendor_type ?: 'mc',
+                    'enabled_modules' => $mc->resolvedEnabledModules(),
+                    'is_demo' => (bool) $mc->is_demo,
                 ],
                 'csrf_token' => $request->session()->token(),
             ])->header('Cache-Control', 'no-store, private');
@@ -163,10 +183,78 @@ class ProfileApiController extends Controller
         return response()->json(['success' => true, 'user' => [
             'id' => $mc->id,
             'name' => $mc->nama_panggung,
+            'business_name' => $mc->displayName(),
             'email' => $mc->email,
-            'tier' => $mc->tier_langganan,
+            'tier' => $mc->normalizedPlanCode(),
+            'vendor_type' => $mc->vendor_type ?: 'mc',
+            'enabled_modules' => $mc->resolvedEnabledModules(),
+            'allow_support_access' => (bool) $mc->allow_support_access,
+            'is_demo' => (bool) $mc->is_demo,
+            'support_mode' => (bool) $request->session()->get('mc_support_mode', false),
+            'support_actor' => $request->session()->get('mc_support_actor'),
             'photo_url' => $mc->foto_url ?? '',
         ]]);
+    }
+
+    public function updateSupportAccess(Request $request)
+    {
+        $mc = $request->attributes->get('mc');
+        $allow = (bool) $request->boolean('allow_support_access');
+        $mc->allow_support_access = $allow;
+        $mc->save();
+
+        AuditLogger::record(
+            $mc->id,
+            $mc->nama_panggung,
+            'UPDATE',
+            'Security',
+            $allow ? 'Mengaktifkan izin bantuan support SaaS' : 'Menonaktifkan izin bantuan support SaaS',
+            $mc->id,
+            null,
+            ['allow_support_access' => $allow],
+            $request
+        );
+
+        return response()->json([
+            'success' => true,
+            'allow_support_access' => $allow,
+            'message' => $allow ? 'Akses bantuan support diaktifkan.' : 'Akses bantuan support dinonaktifkan.',
+        ]);
+    }
+
+    public function demoLogin(Request $request)
+    {
+        $hostTenant = $request->attributes->get('tenant');
+        $demo = ($hostTenant && $hostTenant->is_demo)
+            ? $hostTenant
+            : UserMC::where('is_demo', true)->first();
+
+        if (!$demo) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Sandbox Demo belum tersedia.',
+            ], 404);
+        }
+
+        $request->session()->regenerate();
+        $request->session()->put('mc_user_id', $demo->id);
+        $request->session()->put('mc_tenant_id', $demo->id);
+        $request->session()->forget(['mc_support_mode', 'mc_support_expires_at', 'mc_support_actor']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil masuk ke Sandbox Demo.',
+            'user' => [
+                'id' => $demo->id,
+                'name' => $demo->nama_panggung,
+                'business_name' => $demo->displayName(),
+                'email' => $demo->email,
+                'tier' => $demo->normalizedPlanCode(),
+                'vendor_type' => $demo->vendor_type ?: 'mc',
+                'is_demo' => true,
+            ],
+            'csrf_token' => $request->session()->token(),
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function logout(Request $request)

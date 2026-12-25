@@ -41,6 +41,8 @@ import {
 import { toast } from 'sonner';
 import { useSoundboard } from '../hooks/useSoundboard';
 import { useTheme } from '../hooks/useTheme';
+import { useTenant } from '../context/TenantContext';
+import SaasWorkspacePanel from '../components/SaasWorkspacePanel';
 
 export type AdminSection = 
   | 'dashboard' 
@@ -53,6 +55,7 @@ export type AdminSection =
   | 'command-center' 
   | 'wardrobe' 
   | 'musicbank' 
+  | 'saas'
   | 'guide';
 
 export interface EventItem {
@@ -155,6 +158,7 @@ export default function Dashboard({
   onUnauthorized?: () => void;
 }) {
   const { isLight, toggleTheme } = useTheme();
+  const { hasModule, hasFeature } = useTenant();
   // Navigation State
   const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -2313,6 +2317,7 @@ export default function Dashboard({
       case 'stage-mode': return 'Stage Mode (Teleprompter & Soundboard)';
       case 'vendor-screen': return 'Layar Vendor Musik (FOH Live Cue)';
       case 'musicbank': return 'Master Bank Musik & Koleksi Audio';
+      case 'saas': return 'Paket SaaS, Kru Anti-Bentrok & Live Share';
       case 'guide': return 'Pusat Panduan, Fitur Aplikasi & Roadmap SaaS';
       default: return 'Admin Workspace';
     }
@@ -2748,28 +2753,51 @@ export default function Dashboard({
               </button>
             </li>
 
-            <li>
-              <button 
-                id="menu-wardrobe"
-                className={`sidebar-item-btn ${activeSection === 'wardrobe' ? 'active' : ''}`}
-                onClick={() => handleSwitchSection('wardrobe')}
-              >
-                <div className="sidebar-item-left">
-                  <div className="sidebar-icon-sq">👔</div>
-                  <span>Wardrobe Tracker</span>
-                </div>
-              </button>
-            </li>
+            {hasModule('wardrobe') && (
+              <li>
+                <button 
+                  id="menu-wardrobe"
+                  className={`sidebar-item-btn ${activeSection === 'wardrobe' ? 'active' : ''}`}
+                  onClick={() => handleSwitchSection('wardrobe')}
+                >
+                  <div className="sidebar-item-left">
+                    <div className="sidebar-icon-sq">👔</div>
+                    <span>Wardrobe Tracker</span>
+                  </div>
+                  {!hasFeature('wardrobe') && (
+                    <span className="badge badge-tier-pro" style={{ padding: '0.1rem 0.4rem', fontSize: '0.62rem', fontWeight: 800 }}>PRO</span>
+                  )}
+                </button>
+              </li>
+            )}
+
+            {hasModule('music_bank') && (
+              <li>
+                <button 
+                  id="menu-musicbank"
+                  className={`sidebar-item-btn ${activeSection === 'musicbank' ? 'active' : ''}`}
+                  onClick={() => handleSwitchSection('musicbank')}
+                >
+                  <div className="sidebar-item-left">
+                    <div className="sidebar-icon-sq">&#128194;</div>
+                    <span>Master Bank Musik</span>
+                  </div>
+                  {!hasFeature('music_bank') && (
+                    <span className="badge badge-tier-pro" style={{ padding: '0.1rem 0.4rem', fontSize: '0.62rem', fontWeight: 800 }}>PRO</span>
+                  )}
+                </button>
+              </li>
+            )}
 
             <li>
-              <button 
-                id="menu-musicbank"
-                className={`sidebar-item-btn ${activeSection === 'musicbank' ? 'active' : ''}`}
-                onClick={() => handleSwitchSection('musicbank')}
+              <button
+                id="menu-saas"
+                className={`sidebar-item-btn ${activeSection === 'saas' ? 'active' : ''}`}
+                onClick={() => handleSwitchSection('saas')}
               >
                 <div className="sidebar-item-left">
-                  <div className="sidebar-icon-sq">&#128194;</div>
-                  <span>Master Bank Musik</span>
+                  <div className="sidebar-icon-sq">👥</div>
+                  <span>SaaS, Kru & Live</span>
                 </div>
               </button>
             </li>
@@ -9929,6 +9957,18 @@ export default function Dashboard({
           {/* =========================================================
               VIEW 9: PUSAT PANDUAN & ROADMAP SAAS (100% PARITY)
               ========================================================= */}
+          {activeSection === 'saas' && (
+            <div id="sec-saas" className="admin-section active">
+              <SaasWorkspacePanel
+                selectedEventId={activeEvent?.id ?? selectedEventId}
+                selectedEventName={activeEvent?.nama_acara || activeEvent?.title}
+                eventsCount={events.length}
+                onJumpToSettings={() => handleSwitchSection('landing-settings')}
+                onJumpToCalendar={() => handleSwitchSection('calendar')}
+              />
+            </div>
+          )}
+
           {activeSection === 'guide' && (
             <div id="sec-guide" className="admin-section active">
               {/* Hero Banner */}

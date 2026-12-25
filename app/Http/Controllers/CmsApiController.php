@@ -27,7 +27,7 @@ class CmsApiController extends Controller
      */
     private function getMC(): UserMC
     {
-        $mc = request()->attributes->get('mc') ?? UserMC::first();
+        $mc = request()->attributes->get('mc') ?? request()->attributes->get('tenant') ?? UserMC::first();
         if (!$mc) {
             abort(404, 'MC tidak ditemukan di database.');
         }

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -24,15 +25,18 @@ class Event extends Model
         'total_budget',
         'tipe_acara',
         'metadata',
+        'stage_share_token',
+        'stage_share_enabled',
         'nilai_kontrak',
         'status_pembayaran',
     ];
 
     protected $casts = [
-        'tanggal_acara' => 'date',
-        'total_budget'  => 'decimal:2',
-        'nilai_kontrak' => 'decimal:2',
-        'metadata'      => 'array',
+        'tanggal_acara'       => 'date',
+        'total_budget'        => 'decimal:2',
+        'nilai_kontrak'       => 'decimal:2',
+        'metadata'            => 'array',
+        'stage_share_enabled' => 'boolean',
     ];
 
     public function client(): BelongsTo
@@ -78,6 +82,13 @@ class Event extends Model
     public function musics(): HasMany
     {
         return $this->hasMany(EventMusic::class, 'event_id')->orderBy('id', 'asc');
+    }
+
+    public function assignedResources(): BelongsToMany
+    {
+        return $this->belongsToMany(VendorResource::class, 'event_resource_assignments', 'event_id', 'resource_id')
+            ->withPivot('notes')
+            ->withTimestamps();
     }
 
     // Helper attributes

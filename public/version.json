@@ -1,11 +1,16 @@
 {
   "version": "2.5.0",
-  "commit_hash": "c1157faa2446e9338437bbb8dd68cfe9c83d5b99",
-  "commit_short": "c1157fa",
-  "commit_message": "test: run full migrations in SessionAuthenticationTest setUp",
+  "commit_hash": "5bb3841a21d7b31af7eccfc4ad8a9408b5a899af",
+  "commit_short": "5bb3841",
+  "commit_message": "style(theme): refine light mode contrast across SPA and static pages",
   "commit_author": "dimasachmad2",
-  "commit_date": "2026-12-03T21:06:31+07:00",
+  "commit_date": "2026-12-06T14:39:17+07:00",
   "recent_commits": [
+    {
+      "hash": "5bb3841",
+      "message": "style(theme): refine light mode contrast across SPA and static pages",
+      "date": "2026-12-06T14:39:17+07:00"
+    },
     {
       "hash": "c1157fa",
       "message": "test: run full migrations in SessionAuthenticationTest setUp",
@@ -25,14 +30,9 @@
       "hash": "b53c80c",
       "message": "test: drop obsolete legacy-HTML assertions after SPA migration",
       "date": "2026-11-28T10:48:42+07:00"
-    },
-    {
-      "hash": "e9f404d",
-      "message": "feat: mobile UX audit fixes, end-to-end DB sync, CMS auto-fill, and remove legacy HTML",
-      "date": "2026-11-27T09:07:24+07:00"
     }
   ],
-  "updated_at": "2026-12-05T01:19:27.789Z",
-  "release_title": "Pembaruan: test: run full migrations in SessionAuthenticationTest setUp",
+  "updated_at": "2026-12-25T01:32:15.874Z",
+  "release_title": "Pembaruan: style(theme): refine light mode contrast across SPA and static pages",
   "notification_active": true
 }

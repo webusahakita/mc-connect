@@ -1637,5 +1637,33 @@
         }
     </script>
 </body>
+<script>
+  // Dynamic pricing sync from Super-Admin (/api/public/plans)
+  (function () {
+    fetch('/api/public/plans')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.success || !Array.isArray(data.plans) || data.plans.length === 0) return;
+        var grid = document.querySelector('#paket-harga .pricing-grid');
+        if (!grid) return;
+        var wa = String(data.support_whatsapp || '6287886136189').replace(/\D+/g, '');
+        var fmt = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
+        grid.innerHTML = data.plans.map(function (p) {
+          var bullets = Array.isArray(p.display_bullets) ? p.display_bullets : [];
+          var msg = 'Halo Admin, saya tertarik berlangganan Paket ' + p.name + ' (' + fmt(p.price_monthly) + '/bulan). Bisa jelaskan langkah selanjutnya?';
+          return '<div class="pricing-card' + (p.is_featured ? ' featured' : '') + '">' +
+            (p.is_featured ? '<div class="pricing-badge">PALING DIMINATI</div>' : '') +
+            '<div class="pricing-name">' + p.name + '</div>' +
+            '<div class="pricing-target">' + (p.tagline || '') + '</div>' +
+            '<div class="pricing-price">' + fmt(p.price_monthly) + '</div>' +
+            '<div class="pricing-period">Per Bulan • Bisa Berhenti Kapan Saja</div>' +
+            '<ul class="pricing-features">' + bullets.map(function (b) { return '<li><span>✓</span> ' + b + '</li>'; }).join('') + '</ul>' +
+            '<a href="https://wa.me/' + wa + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" class="btn ' + (p.is_featured ? 'btn-primary' : 'btn-secondary') + '">Pilih ' + p.name + '</a>' +
+          '</div>';
+        }).join('');
+      })
+      .catch(function () {});
+  })();
+</script>
 
 </html>

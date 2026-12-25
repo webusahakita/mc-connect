@@ -87,7 +87,7 @@ class PublicController extends Controller
 
     public function getCalendarEvents(Request $request)
     {
-        $mc = UserMC::first();
+        $mc = $request->attributes->get('tenant') ?? UserMC::first();
         
         // Auto-delete tentative events older than 24 hours
         if ($mc) {
@@ -139,7 +139,7 @@ class PublicController extends Controller
             'waktu_selesai' => 'required',
         ]);
 
-        $mc = UserMC::first();
+        $mc = $request->attributes->get('tenant') ?? UserMC::first();
         if (!$mc) {
             return response()->json(['available' => false, 'message' => 'MC belum terdaftar.'], 404);
         }
@@ -148,7 +148,10 @@ class PublicController extends Controller
             $mc->id,
             $validated['tanggal_acara'],
             $validated['waktu_mulai'],
-            $validated['waktu_selesai']
+            $validated['waktu_selesai'],
+            null,
+            null,
+            $request->input('resource_id') ? (int) $request->input('resource_id') : null
         );
 
         return response()->json([
@@ -175,7 +178,7 @@ class PublicController extends Controller
             'paket_layanan' => 'nullable|string',
         ]);
 
-        $mc = UserMC::first();
+        $mc = $request->attributes->get('tenant') ?? UserMC::first();
         if (!$mc) {
             return response()->json(['success' => false, 'message' => 'Profil MC belum dikonfigurasi.'], 404);
         }
@@ -211,9 +214,9 @@ class PublicController extends Controller
         }
     }
 
-    public function downloadPressKit()
+    public function downloadPressKit(Request $request)
     {
-        $mc = UserMC::first();
+        $mc = $request->attributes->get('tenant') ?? UserMC::first();
         return response()->json([
             'message' => 'Press Kit PDF Generated',
             'mc_name' => $mc->nama_panggung,
